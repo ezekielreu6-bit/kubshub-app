@@ -1,0 +1,92 @@
+name: Scaffold Notification Files
+
+on:
+  workflow_dispatch:
+    inputs:
+      generate:
+        description: 'Generate notification scaffolding'
+        required: false
+        default: 'true'
+
+jobs:
+  scaffold:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Create notification model & service stubs
+        run: |
+          mkdir -p lib/models lib/services lib/screens
+          cat > lib/models/notification_model.dart << 'EOF'
+          class KubsNotification {
+            final String id;
+            final String type;
+            final String title;
+            final String message;
+            final String? userAvatar;
+            final String senderName;
+            final String? targetMediaUrl;
+            final DateTime createdAt;
+            final bool isRead;
+
+            KubsNotification({
+              required this.id,
+              required this.type,
+              required this.title,
+              required this.message,
+              this.userAvatar,
+              required this.senderName,
+              this.targetMediaUrl,
+              required this.createdAt,
+              this.isRead = false,
+            });
+          }
+          EOF
+
+          cat > lib/services/notification_service.dart << 'EOF'
+          import '../models/notification_model.dart';
+          import 'api_service.dart';
+
+          class NotificationService {
+            static Future<List<KubsNotification>> fetch() async {
+              return [];
+            }
+
+            static Future<void> markRead(String id) async {}
+          }
+          EOF
+
+          cat > lib/screens/notifications_screen.dart << 'EOF'
+          import 'package:flutter/material.dart';
+          import '../theme/app_theme.dart';
+          import '../widgets/kubs_hub_loader.dart';
+
+          class NotificationsScreen extends StatelessWidget {
+            const NotificationsScreen({super.key});
+
+            @override
+            Widget build(BuildContext context) {
+              return Scaffold(
+                appBar: AppBar(title: const Text('Notifications')),
+                body: const Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      KubsHubLoader(size: 64, showWordmark: false),
+                      SizedBox(height: 16),
+                      Text('Notifications coming next', style: TextStyle(color: AppTheme.textSecondary)),
+                    ],
+                  ),
+                ),
+              );
+            }
+          }
+          EOF
+
+      - name: Commit generated files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add lib/models/notification_model.dart lib/services/notification_service.dart lib/screens/notifications_screen.dart
+          git diff --cached --quiet || git commit -m "chore: scaffold notification files"
+          git push
