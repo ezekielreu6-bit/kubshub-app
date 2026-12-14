@@ -42,12 +42,16 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         'phone': _phone.text.trim(),
       });
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Profile updated')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Profile updated')),
+        );
         Navigator.pop(context);
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))),
+        );
       }
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -106,28 +110,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           const SizedBox(height: 12),
           TextField(controller: _phone, decoration: const InputDecoration(labelText: 'Phone')),
           const SizedBox(height: 32),
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: AppTheme.danger.withOpacity(0.08),
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: AppTheme.danger.withOpacity(0.3)),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text('Danger Zone', style: TextStyle(color: AppTheme.danger, fontWeight: FontWeight.w700)),
-                const SizedBox(height: 4),
-                const Text('Deleting your account is permanent.', style: TextStyle(color: AppTheme.textSecondary, fontSize: 12)),
-                const SizedBox(height: 12),
-                OutlinedButton(
-                  onPressed: () {},
-                  style: OutlinedButton.styleFrom(side: const BorderSide(color: AppTheme.danger)),
-                  child: const Text('Delete Account', style: TextStyle(color: AppTheme.danger)),
-                ),
-              ],
-            ),
-          ),
         ],
       ),
     );
