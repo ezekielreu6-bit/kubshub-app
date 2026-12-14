@@ -1,37 +1,11 @@
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
-import '../services/api_service.dart';
-import '../widgets/kubs_hub_loader.dart';
+import 'account_screen.dart';
+import 'security_screen.dart';
+import 'premium_screen.dart';
 
-class SettingsScreen extends StatefulWidget {
+class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
-
-  @override
-  State<SettingsScreen> createState() => _SettingsScreenState();
-}
-
-class _SettingsScreenState extends State<SettingsScreen> {
-  bool _twoFactorEnabled = false;
-  bool _loading2fa = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _load2faStatus();
-  }
-
-  Future<void> _load2faStatus() async {
-    setState(() => _loading2fa = true);
-    try {
-      final status = await ApiService.get('/2fa/status');
-      if (mounted) {
-        setState(() => _twoFactorEnabled = status['enabled'] == true);
-      }
-    } catch (_) {}
-    finally {
-      if (mounted) setState(() => _loading2fa = false);
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -39,45 +13,52 @@ class _SettingsScreenState extends State<SettingsScreen> {
       appBar: AppBar(title: const Text('Settings')),
       body: ListView(
         children: [
-          const ListTile(
-            leading: Icon(Icons.person_outline, color: AppTheme.accent),
-            title: Text('Edit Profile'),
-            trailing: Icon(Icons.chevron_right, color: AppTheme.textSecondary),
+          const Padding(
+            padding: EdgeInsets.fromLTRB(16, 16, 16, 8),
+            child: Text('Account', style: TextStyle(color: AppTheme.textSecondary, fontWeight: FontWeight.w600)),
           ),
-          const ListTile(
-            leading: Icon(Icons.notifications_none, color: AppTheme.accent),
-            title: Text('Notifications'),
-            trailing: Icon(Icons.chevron_right, color: AppTheme.textSecondary),
+          ListTile(
+            leading: const Icon(Icons.person_outline, color: AppTheme.accent),
+            title: const Text('Your account'),
+            subtitle: const Text('Name, username, bio, website…', style: TextStyle(color: AppTheme.textSecondary)),
+            trailing: const Icon(Icons.chevron_right, color: AppTheme.textSecondary),
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AccountScreen())),
           ),
           ListTile(
             leading: const Icon(Icons.security, color: AppTheme.accent),
-            title: const Text('Two-Factor Authentication'),
-            subtitle: Text(_twoFactorEnabled ? 'Enabled' : 'Off'),
-            trailing: _loading2fa
-                ? const SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: KubsHubLoader(size: 20, showWordmark: false),
-                  )
-                : Switch(
-                    value: _twoFactorEnabled,
-                    activeColor: AppTheme.accent,
-                    onChanged: (v) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('2FA setup will be fully wired next')),
-                      );
-                    },
-                  ),
+            title: const Text('Security'),
+            subtitle: const Text('Two-factor auth, password, sessions', style: TextStyle(color: AppTheme.textSecondary)),
+            trailing: const Icon(Icons.chevron_right, color: AppTheme.textSecondary),
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SecurityScreen())),
           ),
-          const ListTile(
-            leading: Icon(Icons.workspace_premium, color: AppTheme.accent),
-            title: Text('Premium'),
-            trailing: Icon(Icons.chevron_right, color: AppTheme.textSecondary),
+          ListTile(
+            leading: const Icon(Icons.workspace_premium, color: AppTheme.accent),
+            title: const Text('Premium'),
+            trailing: const Icon(Icons.chevron_right, color: AppTheme.textSecondary),
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PremiumScreen())),
           ),
-          const ListTile(
-            leading: Icon(Icons.dark_mode_outlined, color: AppTheme.accent),
-            title: Text('Appearance'),
-            trailing: Icon(Icons.chevron_right, color: AppTheme.textSecondary),
+          const Divider(color: AppTheme.border),
+          const Padding(
+            padding: EdgeInsets.fromLTRB(16, 8, 16, 8),
+            child: Text('Preferences', style: TextStyle(color: AppTheme.textSecondary, fontWeight: FontWeight.w600)),
+          ),
+          ListTile(
+            leading: const Icon(Icons.notifications_none, color: AppTheme.accent),
+            title: const Text('Notifications'),
+            trailing: const Icon(Icons.chevron_right, color: AppTheme.textSecondary),
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const _PlaceholderScreen(title: 'Notifications'))),
+          ),
+          ListTile(
+            leading: const Icon(Icons.dark_mode_outlined, color: AppTheme.accent),
+            title: const Text('Appearance'),
+            trailing: const Icon(Icons.chevron_right, color: AppTheme.textSecondary),
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const _PlaceholderScreen(title: 'Appearance'))),
+          ),
+          ListTile(
+            leading: const Icon(Icons.language, color: AppTheme.accent),
+            title: const Text('Language'),
+            trailing: const Icon(Icons.chevron_right, color: AppTheme.textSecondary),
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const _PlaceholderScreen(title: 'Language'))),
           ),
           const Divider(color: AppTheme.border),
           ListTile(
@@ -86,6 +67,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
             onTap: () {},
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _PlaceholderScreen extends StatelessWidget {
+  final String title;
+  const _PlaceholderScreen({required this.title});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text(title)),
+      body: Center(
+        child: Text('$title coming soon', style: const TextStyle(color: AppTheme.textSecondary)),
       ),
     );
   }
