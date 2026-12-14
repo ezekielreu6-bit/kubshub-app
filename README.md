@@ -2,55 +2,43 @@
 
 Modern Flutter client for **KubsHub** — anime community social platform.
 
-Matches the visual language of the web samples and is inspired by the existing Kotlin Android app (shorts, wallpapers, shop, premium, TOTP, etc.).
+## Screens (complete UI skeleton)
 
-## Logo & Loading
-
-- Custom **Assemble** loading animation (`lib/widgets/kubs_hub_loader.dart`)
-- Full version (with wordmark) for splash / general loading
-- Small version (`showWordmark: false`) for pull-to-refresh and inline loaders
-
-## Features (current + planned)
-
-- Dark theme matching web (`#0a0a0f` / `#a78bfa`)
-- Splash with animated logo
-- Auth UI
-- Bottom nav: Home · Wallpapers · Upload · Inbox · Profile
-- Feed with stories row + post cards
-- Shorts-style viewer
+- Splash (Assemble logo animation)
+- Auth
+- Main bottom nav (Home / Wallpapers / Upload / Inbox / Profile)
+- Feed + Stories row
+- Shorts viewer
 - Wallpapers grid
+- Upload / Create
+- Inbox → Chat detail
+- Profile (with Edit Profile, Following, Pro)
+- View Profile
+- Search
 - Shop
-- Settings with 2FA (TOTP) section ready for backend
-- Search, Premium, Chat, Admin screens (scaffolded)
+- Settings (with 2FA/TOTP section)
+- Premium / KUBS Pro
+- Story viewer
+- Edit Profile
+
+All screens match the dark purple aesthetic from the web samples and are structured like the existing Kotlin Android app.
+
+## Loading animation
+
+`lib/widgets/kubs_hub_loader.dart`
+
+- Full (with wordmark) → splash & general loading
+- Compact (`showWordmark: false`) → pull-to-refresh & inline
+
+## GitHub Workflows
+
+- **Build APK** (`.github/workflows/build-apk.yml`) — builds a release APK on push to `main` or manual dispatch. Artifact uploaded.
+- **Scaffold Notification Files** (`.github/workflows/scaffold-notifications.yml`) — manually trigger to generate the notification model, service, and screen stubs (ready for the next step).
 
 ## Backend
 
-Uses the existing **kubshub-backend** (Node/Express + Firebase).
-
-Update the base URL in `lib/services/api_service.dart` when your host is ready:
-
-```dart
-static String baseUrl = 'https://YOUR-HOST/api';
-```
-
-TOTP endpoints are already wired:
-
-- `GET /2fa/status`
-- `POST /2fa/setup`
-- `POST /2fa/enable`
-- `POST /2fa/verify`
-- `POST /2fa/disable`
-
-## Getting started
-
-```bash
-flutter pub get
-flutter run
-```
+Point `ApiService.baseUrl` at your hosted backend when ready. TOTP and most endpoints are already prepared.
 
 ## Next
 
-- Notifications (push + in-app)
-- Full Firebase Auth integration
-- Real media upload (Cloudinary)
-- Complete chat, stories, shop checkout, premium flows
+Notifications (in-app + push) once screens are confirmed complete.
