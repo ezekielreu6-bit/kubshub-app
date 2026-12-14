@@ -202,7 +202,4 @@ class ApiService {
 
   // GIFs
   static Future<dynamic> searchGifs(String q) => get('/gifs/search?q=${Uri.encodeComponent(q)}');
-
-  // YouTube
-  static Future<dynamic> searchYoutube(String q) => get('/youtube/search?q=${Uri.encodeComponent(q)}');
 }
