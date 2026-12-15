@@ -64,7 +64,7 @@ class ProfileScreen extends StatelessWidget {
                       onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PremiumScreen())),
                       style: OutlinedButton.styleFrom(
                         side: const BorderSide(color: AppTheme.accent),
-                        shape: RoundedCornerShape(borderRadius: BorderRadius.circular(12)),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                       ),
                       child: const Text('Pro', style: TextStyle(color: AppTheme.accent)),
                     ),
@@ -80,7 +80,7 @@ class ProfileScreen extends StatelessWidget {
             const Text('No posts yet', style: TextStyle(color: AppTheme.textSecondary)),
             const SizedBox(height: 40),
             TextButton(
-              onPressed: () => context.read<AuthState>().setAuthenticated(false),
+              onPressed: () => context.read<AuthProvider>().logout(),
               child: const Text('Log out', style: TextStyle(color: AppTheme.danger)),
             ),
           ],
