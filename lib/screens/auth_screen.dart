@@ -36,9 +36,9 @@ class _AuthScreenState extends State<AuthScreen> {
       // Placeholder — real Firebase Auth + backend token will be wired when host is ready
       await Future.delayed(const Duration(milliseconds: 800));
       if (!mounted) return;
-      context.read<AuthState>().setAuthenticated(true);
+      await context.read<AuthProvider>().login(_email.text.trim(), _password.text);
     } catch (e) {
-      setState(() => _error = e.toString());
+      if (mounted) setState(() => _error = e.toString());
     } finally {
       if (mounted) setState(() => _loading = false);
     }
