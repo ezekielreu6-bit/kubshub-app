@@ -28,6 +28,41 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
+      - name: Generate launcher icons
+        run: |
+          pip install pillow --quiet
+          python3 << 'PY'
+          from PIL import Image
+          import os
+          src = Image.open("assets/launcher_logo.jpg").convert("RGBA")
+          w, h = src.size
+          # Crop to the K symbol (top portion, exclude wordmark)
+          icon = src.crop((0, 0, w, int(h * 0.62)))
+          iw, ih = icon.size
+          side = max(iw, ih)
+          square = Image.new("RGBA", (side, side), (0, 0, 0, 0))
+          square.paste(icon, ((side - iw) // 2, (side - ih) // 2))
+          master = square.resize((1024, 1024), Image.Resampling.LANCZOS)
+
+          sizes = {
+              "mipmap-mdpi": 48,
+              "mipmap-hdpi": 72,
+              "mipmap-xhdpi": 96,
+              "mipmap-xxhdpi": 144,
+              "mipmap-xxxhdpi": 192,
+          }
+          base = "android/app/src/main/res"
+          for folder, size in sizes.items():
+              out_dir = os.path.join(base, folder)
+              os.makedirs(out_dir, exist_ok=True)
+              resized = master.resize((size, size), Image.Resampling.LANCZOS)
+              bg = Image.new("RGBA", (size, size), (10, 10, 15, 255))
+              bg.paste(resized, (0, 0), resized)
+              bg.convert("RGB").save(os.path.join(out_dir, "ic_launcher.png"))
+              print(f"Created {folder}/ic_launcher.png")
+          print("Launcher icons generated")
+          PY
+
       - name: Build APK
         run: flutter build apk --release
 
