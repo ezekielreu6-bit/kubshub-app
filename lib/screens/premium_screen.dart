@@ -41,9 +41,9 @@ class PremiumScreen extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 28),
-          _planCard('Monthly Pro', '\\$4.99', 'per month', 'Flexible', true),
+          _planCard('Monthly Pro', r'$4.99', 'per month', 'Flexible', true),
           const SizedBox(height: 12),
-          _planCard('Annual Pro', '\\$39.99', 'per year • save 33%', 'Best Value', false),
+          _planCard('Annual Pro', r'$39.99', 'per year • save 33%', 'Best Value', false),
           const SizedBox(height: 32),
           ElevatedButton(
             onPressed: () {
