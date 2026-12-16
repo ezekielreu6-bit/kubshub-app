@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:provider/provider.dart';
+import '../main.dart';
+import '../services/api_service.dart';
 import '../theme/app_theme.dart';
 import 'feed_screen.dart';
 import 'wallpapers_screen.dart';
@@ -17,14 +20,6 @@ class MainScreen extends StatefulWidget {
 class _MainScreenState extends State<MainScreen> {
   int _index = 0;
 
-  final _screens = const [
-    FeedScreen(),
-    WallpapersScreen(),
-    UploadScreen(),
-    InboxScreen(),
-    ProfileScreen(),
-  ];
-
   static const _icons = [
     _NavIcon(label: 'Home', asset: 'assets/icons/home.svg'),
     _NavIcon(label: 'Walls', asset: 'assets/icons/wallpaper.svg'),
@@ -35,8 +30,17 @@ class _MainScreenState extends State<MainScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final signedIn = context.watch<AuthProvider>().isAuthenticated;
+    final current = !signedIn && _index > 1 ? 0 : _index;
     return Scaffold(
-      body: IndexedStack(index: _index, children: _screens),
+      body: IndexedStack(index: current, children: [
+        const FeedScreen(),
+        const WallpapersScreen(),
+        // Built only when signed in, so they load fresh for that account.
+        signedIn ? const UploadScreen() : const SizedBox(),
+        signedIn ? const InboxScreen() : const SizedBox(),
+        signedIn ? const ProfileScreen() : const SizedBox(),
+      ]),
       bottomNavigationBar: Container(
         decoration: const BoxDecoration(
           color: AppTheme.surface,
@@ -48,10 +52,13 @@ class _MainScreenState extends State<MainScreen> {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceAround,
               children: List.generate(_icons.length, (i) {
-                final selected = _index == i;
+                final selected = current == i;
                 final icon = _icons[i];
                 return GestureDetector(
-                  onTap: () => setState(() => _index = i),
+                  onTap: () async {
+                    if (i > 1 && !ApiService.isSignedIn && await ApiService.onAuthRequired?.call() != true) return;
+                    if (mounted) setState(() => _index = i);
+                  },
                   behavior: HitTestBehavior.opaque,
                   child: SizedBox(
                     width: 64,
