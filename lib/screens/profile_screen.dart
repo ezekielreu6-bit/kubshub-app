@@ -1,25 +1,23 @@
 import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
-import 'package:provider/provider.dart';
 import '../theme/app_theme.dart';
-import '../main.dart';
 import '../services/api_service.dart';
-import '../widgets/kubs_hub_loader.dart';
-import 'settings_screen.dart';
+import '../services/data.dart';
 import 'edit_profile_screen.dart';
+import 'settings_screen.dart';
 import 'following_screen.dart';
-import 'premium_screen.dart';
+import 'photo_viewer_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
-
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
 }
 
 class _ProfileScreenState extends State<ProfileScreen> {
-  Map<String, dynamic>? _user;
-  bool _loading = true;
+  Map<String, dynamic>? _u;
+  List<List<Map<String, dynamic>>> _tabs = [[], [], []];
+  String? _error;
 
   @override
   void initState() {
@@ -28,145 +26,106 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Future<void> _load() async {
-    setState(() => _loading = true);
     try {
-      final me = await ApiService.getMe();
+      final d = await ApiService.getMe();
+      final u = Map<String, dynamic>.from(d['user'] ?? d);
+      final r = await Future.wait([ApiService.getFeed(userId: idOf(u)), ApiService.getMyLiked(), ApiService.getMySaved()]);
+      if (!mounted) return;
       setState(() {
-        _user = me is Map ? Map<String, dynamic>.from(me) : null;
-        _loading = false;
+        _u = u;
+        _tabs = [for (final x in r) listOf(x, 'posts')];
+        _error = null;
       });
-      if (mounted && _user != null) {
-        context.read<AuthProvider>().currentUser = _user;
-        context.read<AuthProvider>().notifyListeners();
-      }
-    } catch (_) {
-      setState(() => _loading = false);
+    } catch (e) {
+      if (mounted) setState(() => _error = errorText(e));
     }
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final u = _user;
-    final name = u?['displayName'] ?? u?['username'] ?? 'Your Name';
-    final username = u?['username'] ?? 'username';
-    final avatar = u?['avatarUrl'] ?? u?['photoURL'];
-    final isVerified = u?['isVerified'] == true;
-    final isPro = u?['isPremium'] == true || u?['isPro'] == true;
-
-    return Scaffold(
-      appBar: AppBar(
-        title: Row(
-          children: [
-            Text(username),
-            if (isVerified) const Padding(padding: EdgeInsets.only(left: 4), child: Icon(Icons.verified, color: AppTheme.accent, size: 18)),
-          ],
-        ),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.settings_outlined),
-            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SettingsScreen())),
-          ),
-        ],
-      ),
-      body: _loading
-          ? const Center(child: KubsHubLoader(size: 64, showWordmark: false))
-          : SingleChildScrollView(
-              child: Column(
-                children: [
-                  const SizedBox(height: 20),
-                  CircleAvatar(
-                    radius: 48,
-                    backgroundColor: AppTheme.surfaceLight,
-                    backgroundImage: avatar != null && avatar.toString().isNotEmpty ? CachedNetworkImageProvider(avatar) : null,
-                    child: avatar == null ? const Icon(Icons.person, size: 48, color: AppTheme.textSecondary) : null,
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(name, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
-                      if (isPro) const Padding(padding: EdgeInsets.only(left: 6), child: Icon(Icons.workspace_premium, color: Colors.amber, size: 20)),
-                    ],
-                  ),
-                  const SizedBox(height: 4),
-                  Text('@$username', style: const TextStyle(color: AppTheme.textSecondary)),
-                  if (u?['bio'] != null && u!['bio'].toString().isNotEmpty)
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(32, 8, 32, 0),
-                      child: Text(u['bio'], textAlign: TextAlign.center, style: const TextStyle(color: AppTheme.textSecondary)),
-                    ),
-                  const SizedBox(height: 16),
-                  GestureDetector(
-                    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FollowingScreen(title: 'Followers'))),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        _Stat('${u?['postsCount'] ?? 0}', 'Posts'),
-                        _Stat('${u?['followersCount'] ?? 0}', 'Followers'),
-                        _Stat('${u?['followingCount'] ?? 0}', 'Following'),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 24),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: OutlinedButton(
-                            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const EditProfileScreen())),
-                            style: OutlinedButton.styleFrom(
-                              side: const BorderSide(color: AppTheme.border),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                            ),
-                            child: const Text('Edit Profile'),
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: OutlinedButton(
-                            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PremiumScreen())),
-                            style: OutlinedButton.styleFrom(
-                              side: const BorderSide(color: AppTheme.accent),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                            ),
-                            child: const Text('Pro', style: TextStyle(color: AppTheme.accent)),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-                  const Divider(color: AppTheme.border),
-                  const SizedBox(height: 40),
-                  const Icon(Icons.grid_on, size: 40, color: AppTheme.textSecondary),
-                  const SizedBox(height: 8),
-                  const Text('No posts yet', style: TextStyle(color: AppTheme.textSecondary)),
-                  const SizedBox(height: 40),
-                  TextButton(
-                    onPressed: () => context.read<AuthProvider>().logout(),
-                    child: const Text('Log out', style: TextStyle(color: AppTheme.danger)),
-                  ),
-                ],
-              ),
-            ),
+  Widget _grid(List<Map<String, dynamic>> posts) {
+    if (posts.isEmpty) return const Center(child: Text('Nothing here yet'));
+    return GridView.count(
+      crossAxisCount: 3,
+      mainAxisSpacing: 2,
+      crossAxisSpacing: 2,
+      children: [
+        for (final p in posts)
+          Builder(builder: (context) {
+            final urls = p['imageUrls'] as List?;
+            final url = '${urls != null && urls.isNotEmpty ? urls.first : p['imageUrl'] ?? p['thumbnailUrl'] ?? ''}';
+            if (url.isEmpty) return Center(child: Text('${p['caption'] ?? ''}', maxLines: 3));
+            return GestureDetector(
+              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => PhotoViewerScreen(url: url))),
+              child: CachedNetworkImage(imageUrl: url, fit: BoxFit.cover),
+            );
+          }),
+      ],
     );
   }
-}
 
-class _Stat extends StatelessWidget {
-  final String value;
-  final String label;
-  const _Stat(this.value, this.label);
+  Widget _stat(String key, String label) => Expanded(child: GestureDetector(onTap: label == 'Posts' ? null : () => Navigator.push(context, MaterialPageRoute(builder: (_) => FollowingScreen(title: label, uid: idOf(_u)))), child: Column(children: [
+        Text('${_u?[key] ?? 0}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+        Text(label),
+      ])));
+
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Column(
-        children: [
-          Text(value, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-          Text(label, style: const TextStyle(fontSize: 12, color: AppTheme.textSecondary)),
-        ],
+    final u = _u;
+    if (u == null) {
+      return Scaffold(body: Center(child: _error == null ? const CircularProgressIndicator() : TextButton(onPressed: _load, child: Text('$_error. Retry'))));
+    }
+    final avatar = '${u['avatarUrl'] ?? u['photoURL'] ?? ''}';
+    final cover = '${u['coverUrl'] ?? ''}';
+    final about = [u['bio'], u['website']].where((v) => v != null && '$v'.isNotEmpty).join('\n');
+    return DefaultTabController(
+      length: 3,
+      child: Scaffold(
+        appBar: AppBar(title: Text('${u['username'] ?? ''}'), actions: [
+          IconButton(
+              icon: const Icon(Icons.settings_outlined),
+              onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SettingsScreen()))),
+        ]),
+        body: NestedScrollView(
+          headerSliverBuilder: (_, __) => [
+            SliverToBoxAdapter(
+              child: Column(children: [
+                Container(
+                  height: 90,
+                  width: double.infinity,
+                  color: AppTheme.surfaceLight,
+                  child: cover.isEmpty ? null : CachedNetworkImage(imageUrl: cover, fit: BoxFit.cover),
+                ),
+                const SizedBox(height: 12),
+                CircleAvatar(
+                  radius: 40,
+                  backgroundImage: avatar.isEmpty ? null : CachedNetworkImageProvider(avatar),
+                  child: avatar.isEmpty ? const Icon(Icons.person, size: 40) : null,
+                ),
+                Text('${u['displayName'] ?? u['username'] ?? ''}', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+                Text('@${u['username'] ?? ''}', style: const TextStyle(color: AppTheme.textSecondary)),
+                if (about.isNotEmpty) Padding(padding: const EdgeInsets.all(8), child: Text(about, textAlign: TextAlign.center)),
+                const SizedBox(height: 12),
+                Row(children: [_stat('postsCount', 'Posts'), _stat('followersCount', 'Followers'), _stat('followingCount', 'Following')]),
+                Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Row(children: [
+                    Expanded(child: OutlinedButton(
+                        onPressed: () async {
+                          await Navigator.push(context, MaterialPageRoute(builder: (_) => const EditProfileScreen()));
+                          _load();
+                        },
+                        child: const Text('Edit profile'))),
+                    const SizedBox(width: 10),
+                    Expanded(child: OutlinedButton(
+                        onPressed: () => native.invokeMethod('share', 'Find me on KubsHub: @${u['username']}'),
+                        child: const Text('Share'))),
+                  ]),
+                ),
+                const TabBar(tabs: [Tab(icon: Icon(Icons.grid_on)), Tab(icon: Icon(Icons.favorite_border)), Tab(icon: Icon(Icons.bookmark_border))]),
+              ]),
+            ),
+          ],
+          body: TabBarView(children: [for (final t in _tabs) _grid(t)]),
+        ),
       ),
     );
   }
