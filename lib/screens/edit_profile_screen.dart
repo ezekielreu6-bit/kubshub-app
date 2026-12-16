@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 import '../services/api_service.dart';
+import '../services/media.dart';
 import '../widgets/kubs_hub_loader.dart';
 
 class EditProfileScreen extends StatefulWidget {
@@ -18,6 +19,31 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   final _location = TextEditingController();
   final _phone = TextEditingController();
   bool _saving = false;
+
+  bool _ready = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _fill();
+  }
+
+  // Save stays off until the current values load, so blanks never overwrite them.
+  Future<void> _fill() async {
+    try {
+      final d = await ApiService.getMe();
+      final u = d['user'] ?? d;
+      _displayName.text = '${u['displayName'] ?? ''}';
+      _username.text = '${u['username'] ?? ''}';
+      _bio.text = '${u['bio'] ?? ''}';
+      _website.text = '${u['website'] ?? ''}';
+      _location.text = '${u['location'] ?? ''}';
+      _phone.text = '${u['phone'] ?? ''}';
+      if (mounted) setState(() => _ready = true);
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+    }
+  }
 
   @override
   void dispose() {
@@ -65,7 +91,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         title: const Text('Edit Profile'),
         actions: [
           TextButton(
-            onPressed: _saving ? null : _save,
+            onPressed: _saving || !_ready ? null : _save,
             child: _saving
                 ? const SizedBox(width: 18, height: 18, child: KubsHubLoader(size: 18, showWordmark: false))
                 : const Text('Save', style: TextStyle(color: AppTheme.accent, fontWeight: FontWeight.w700)),
@@ -75,29 +101,19 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          Container(
-            height: 120,
-            decoration: BoxDecoration(color: AppTheme.surfaceLight, borderRadius: BorderRadius.circular(16)),
-            child: const Center(child: Icon(Icons.camera_alt, color: AppTheme.textSecondary)),
+          TextButton(
+            onPressed: () async {
+              try {
+                final p = await pickFile('image/*');
+                if (p == null) return;
+                await ApiService.updateMe({'avatarUrl': await uploadFile(p)});
+                if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Photo updated')));
+              } catch (e) {
+                if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+              }
+            },
+            child: const Text('Change profile photo'),
           ),
-          const SizedBox(height: 16),
-          Center(
-            child: Stack(
-              children: [
-                const CircleAvatar(radius: 40, backgroundColor: AppTheme.surfaceLight, child: Icon(Icons.person, size: 40, color: AppTheme.textSecondary)),
-                Positioned(
-                  right: 0,
-                  bottom: 0,
-                  child: Container(
-                    padding: const EdgeInsets.all(4),
-                    decoration: const BoxDecoration(color: AppTheme.accent, shape: BoxShape.circle),
-                    child: const Icon(Icons.camera_alt, size: 14, color: Colors.white),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 24),
           TextField(controller: _displayName, decoration: const InputDecoration(labelText: 'Display Name')),
           const SizedBox(height: 12),
           TextField(controller: _username, decoration: const InputDecoration(labelText: 'Username')),
