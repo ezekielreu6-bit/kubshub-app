@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 import '../services/api_service.dart';
 import '../widgets/kubs_hub_loader.dart';
+import '../widgets/kubs_toast.dart';
 
 class SecurityScreen extends StatefulWidget {
   const SecurityScreen({super.key});
@@ -11,23 +12,109 @@ class SecurityScreen extends StatefulWidget {
 }
 
 class _SecurityScreenState extends State<SecurityScreen> {
-  bool _twoFactorEnabled = false;
-  bool _loading = false;
+  bool _enabled = false;
+  bool _loading = true;
+  String? _qrUrl;
+  String? _secret;
 
   @override
   void initState() {
     super.initState();
-    _loadStatus();
+    _load();
   }
 
-  Future<void> _loadStatus() async {
+  Future<void> _load() async {
     setState(() => _loading = true);
     try {
       final status = await ApiService.get2faStatus();
-      if (mounted) setState(() => _twoFactorEnabled = status['enabled'] == true);
+      if (mounted) setState(() => _enabled = status['enabled'] == true);
     } catch (_) {}
     finally {
       if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _startSetup() async {
+    setState(() => _loading = true);
+    try {
+      final data = await ApiService.start2faSetup();
+      setState(() {
+        _qrUrl = data['qr'] ?? data['qrCode'] ?? data['otpauth'];
+        _secret = data['secret'];
+        _loading = false;
+      });
+      if (mounted) _showEnableDialog();
+    } catch (e) {
+      setState(() => _loading = false);
+      if (mounted) KubsToast.show(context, message: e.toString().replaceFirst('Exception: ', ''), type: KubsToastType.error);
+    }
+  }
+
+  void _showEnableDialog() {
+    final code = TextEditingController();
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AppTheme.surface,
+        title: const Text('Enable TOTP'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (_secret != null)
+              SelectableText('Secret: $_secret', style: const TextStyle(fontSize: 13, color: AppTheme.accent)),
+            const SizedBox(height: 12),
+            TextField(
+              controller: code,
+              keyboardType: TextInputType.number,
+              decoration: const InputDecoration(hintText: 'Enter 6-digit code'),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () async {
+              Navigator.pop(ctx);
+              try {
+                await ApiService.enable2fa(code.text.trim());
+                await _load();
+                if (mounted) KubsToast.show(context, message: 'TOTP enabled', type: KubsToastType.success);
+              } catch (e) {
+                if (mounted) KubsToast.show(context, message: e.toString().replaceFirst('Exception: ', ''), type: KubsToastType.error);
+              }
+            },
+            child: const Text('Enable'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _disable() async {
+    final code = TextEditingController();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AppTheme.surface,
+        title: const Text('Disable TOTP'),
+        content: TextField(
+          controller: code,
+          keyboardType: TextInputType.number,
+          decoration: const InputDecoration(hintText: 'Enter current code'),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Disable', style: TextStyle(color: AppTheme.danger))),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    try {
+      await ApiService.disable2fa(code.text.trim());
+      await _load();
+      if (mounted) KubsToast.show(context, message: 'TOTP disabled', type: KubsToastType.success);
+    } catch (e) {
+      if (mounted) KubsToast.show(context, message: e.toString().replaceFirst('Exception: ', ''), type: KubsToastType.error);
     }
   }
 
@@ -35,74 +122,33 @@ class _SecurityScreenState extends State<SecurityScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Security')),
-      body: ListView(
-        children: [
-          const Padding(
-            padding: EdgeInsets.fromLTRB(16, 16, 16, 8),
-            child: Text('Two-Factor Authentication', style: TextStyle(color: AppTheme.textSecondary, fontWeight: FontWeight.w600)),
-          ),
-          ListTile(
-            leading: const Icon(Icons.security, color: AppTheme.accent),
-            title: const Text('Authenticator app (TOTP)'),
-            subtitle: Text(_twoFactorEnabled ? 'Enabled' : 'Off', style: const TextStyle(color: AppTheme.textSecondary)),
-            trailing: _loading
-                ? const SizedBox(width: 20, height: 20, child: KubsHubLoader(size: 20, showWordmark: false))
-                : Switch(
-                    value: _twoFactorEnabled,
-                    activeColor: AppTheme.accent,
-                    onChanged: (v) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text(v ? 'Opening TOTP setup…' : 'Disable requires a code')),
-                      );
-                    },
-                  ),
-          ),
-          ListTile(
-            leading: const Icon(Icons.password, color: AppTheme.accent),
-            title: const Text('Change password'),
-            trailing: const Icon(Icons.chevron_right, color: AppTheme.textSecondary),
-            onTap: () {},
-          ),
-          ListTile(
-            leading: const Icon(Icons.devices, color: AppTheme.accent),
-            title: const Text('Active sessions'),
-            trailing: const Icon(Icons.chevron_right, color: AppTheme.textSecondary),
-            onTap: () {},
-          ),
-          const Divider(color: AppTheme.border),
-          const Padding(
-            padding: EdgeInsets.fromLTRB(16, 16, 16, 8),
-            child: Text('Danger Zone', style: TextStyle(color: AppTheme.danger, fontWeight: FontWeight.w600)),
-          ),
-          ListTile(
-            leading: const Icon(Icons.delete_forever, color: AppTheme.danger),
-            title: const Text('Delete account', style: TextStyle(color: AppTheme.danger)),
-            subtitle: const Text('Permanently delete your account and data', style: TextStyle(color: AppTheme.textSecondary)),
-            onTap: () {
-              showDialog(
-                context: context,
-                builder: (ctx) => AlertDialog(
-                  backgroundColor: AppTheme.surface,
-                  title: const Text('Delete account?'),
-                  content: const Text('This action cannot be undone.'),
-                  actions: [
-                    TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-                    TextButton(
-                      onPressed: () {
-                        Navigator.pop(ctx);
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('Account deletion will be wired to the backend')),
-                        );
-                      },
-                      child: const Text('Delete', style: TextStyle(color: AppTheme.danger)),
-                    ),
-                  ],
+      body: _loading
+          ? const Center(child: KubsHubLoader(size: 48, showWordmark: false))
+          : ListView(
+              children: [
+                const Padding(
+                  padding: EdgeInsets.fromLTRB(16, 16, 16, 8),
+                  child: Text('Two-Factor Authentication', style: TextStyle(color: AppTheme.textSecondary, fontWeight: FontWeight.w600)),
                 ),
-              );
-            },
-          ),
-        ],
-      ),
+                ListTile(
+                  leading: const Icon(Icons.security, color: AppTheme.accent),
+                  title: const Text('Authenticator app (TOTP)'),
+                  subtitle: Text(_enabled ? 'Enabled' : 'Off', style: const TextStyle(color: AppTheme.textSecondary)),
+                  trailing: Switch(
+                    value: _enabled,
+                    activeColor: AppTheme.accent,
+                    onChanged: (v) => v ? _startSetup() : _disable(),
+                  ),
+                ),
+                const Divider(color: AppTheme.border),
+                ListTile(
+                  leading: const Icon(Icons.password, color: AppTheme.accent),
+                  title: const Text('Change password'),
+                  trailing: const Icon(Icons.chevron_right, color: AppTheme.textSecondary),
+                  onTap: () {},
+                ),
+              ],
+            ),
     );
   }
 }
