@@ -5,7 +5,7 @@ import '../models/models.dart';
 import '../services/api_service.dart';
 import '../widgets/kubs_hub_loader.dart';
 import '../widgets/kubs_toast.dart';
-import 'shorts_screen.dart';
+import '../widgets/comments_sheet.dart';
 
 class FeedScreen extends StatefulWidget {
   const FeedScreen({super.key});
@@ -205,7 +205,14 @@ class _PostCardState extends State<PostCard> {
                 ),
                 IconButton(
                   icon: const Icon(Icons.chat_bubble_outline, color: AppTheme.textPrimary),
-                  onPressed: () {},
+                  onPressed: () {
+                    showModalBottomSheet(
+                      context: context,
+                      isScrollControlled: true,
+                      backgroundColor: Colors.transparent,
+                      builder: (_) => CommentsSheet(postId: post.id, type: post.type),
+                    );
+                  },
                 ),
                 IconButton(
                   icon: const Icon(Icons.send_outlined, color: AppTheme.textPrimary),
