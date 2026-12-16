@@ -43,7 +43,9 @@ class _ShortsScreenState extends State<ShortsScreen> {
       _controller ??= PageController();
     } catch (e) {
       setState(() => _loading = false);
-      if (mounted) KubsToast.show(context, message: e.toString().replaceFirst('Exception: ', ''), type: KubsToastType.error);
+      if (mounted) {
+        KubsToast.show(context, message: e.toString().replaceFirst('Exception: ', ''), type: KubsToastType.error);
+      }
     }
   }
 
@@ -86,6 +88,17 @@ class _ShortsScreenState extends State<ShortsScreen> {
     );
   }
 
+  Future<void> _like(String id) async {
+    try {
+      await ApiService.likeVideo(id);
+      if (mounted) KubsToast.show(context, message: 'Liked', type: KubsToastType.success);
+    } catch (e) {
+      if (mounted) {
+        KubsToast.show(context, message: e.toString().replaceFirst('Exception: ', ''), type: KubsToastType.error);
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_loading) {
@@ -113,16 +126,7 @@ class _ShortsScreenState extends State<ShortsScreen> {
           return _ShortItem(
             video: v,
             onLongPress: () => _onLongPress(v),
-            onLike: () async {
-              try {
-                await ApiService.likeVideo(v['id']);
-                if (context.mounted) KubsToast.show(context, message: 'Liked', type: KubsToastType.success);
-              } catch (e) {
-                if (context.mounted) {
-                  KubsToast.show(context, message: e.toString().replaceFirst('Exception: ', ''), type: KubsToastType.error);
-                }
-              }
-            },
+            onLike: () => _like(v['id']),
             onComment: () {
               showModalBottomSheet(
                 context: context,
@@ -142,7 +146,7 @@ class _ShortsScreenState extends State<ShortsScreen> {
 class _ShortItem extends StatefulWidget {
   final Map<String, dynamic> video;
   final VoidCallback onLongPress;
-  final Future<void> Function() onLike;
+  final VoidCallback onLike;
   final VoidCallback onComment;
   final VoidCallback onShare;
 
@@ -180,7 +184,6 @@ class _ShortItemState extends State<_ShortItem> {
               ),
             ),
           ),
-          // Right side actions
           Positioned(
             right: 8,
             bottom: 100,
@@ -196,7 +199,6 @@ class _ShortItemState extends State<_ShortItem> {
               ],
             ),
           ),
-          // Bottom info
           Positioned(
             left: 16,
             bottom: 40,
@@ -206,7 +208,12 @@ class _ShortItemState extends State<_ShortItem> {
               children: [
                 Text('@${v['username'] ?? 'user'}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
                 const SizedBox(height: 6),
-                Text(v['caption'] ?? v['title'] ?? '', style: const TextStyle(fontSize: 14), maxLines: 2, overflow: TextOverflow.ellipsis),
+                Text(
+                  v['caption'] ?? v['title'] ?? '',
+                  style: const TextStyle(fontSize: 14),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ],
             ),
           ),
