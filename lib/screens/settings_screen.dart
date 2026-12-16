@@ -3,6 +3,9 @@ import '../theme/app_theme.dart';
 import 'account_screen.dart';
 import 'security_screen.dart';
 import 'premium_screen.dart';
+import 'admin_screen.dart';
+import 'package:provider/provider.dart';
+import '../main.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -37,6 +40,14 @@ class SettingsScreen extends StatelessWidget {
             trailing: const Icon(Icons.chevron_right, color: AppTheme.textSecondary),
             onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PremiumScreen())),
           ),
+          // Admin only
+          if (context.watch<AuthProvider>().currentUser?['isAdmin'] == true)
+            ListTile(
+              leading: const Icon(Icons.admin_panel_settings, color: AppTheme.accent),
+              title: const Text('Admin'),
+              trailing: const Icon(Icons.chevron_right, color: AppTheme.textSecondary),
+              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AdminScreen())),
+            ),
           const Divider(color: AppTheme.border),
           const Padding(
             padding: EdgeInsets.fromLTRB(16, 8, 16, 8),
@@ -64,7 +75,9 @@ class SettingsScreen extends StatelessWidget {
           ListTile(
             leading: const Icon(Icons.logout, color: AppTheme.danger),
             title: const Text('Log out', style: TextStyle(color: AppTheme.danger)),
-            onTap: () {},
+            onTap: () {
+              // handled higher up
+            },
           ),
         ],
       ),
