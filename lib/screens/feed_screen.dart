@@ -7,6 +7,10 @@ import '../widgets/kubs_hub_loader.dart';
 import '../widgets/kubs_toast.dart';
 import '../widgets/comments_sheet.dart';
 import 'shorts_screen.dart';
+import 'search_screen.dart';
+import 'story_viewer_screen.dart';
+import 'shop_screen.dart';
+import '../services/data.dart';
 import 'photo_viewer_screen.dart';
 
 class FeedScreen extends StatefulWidget {
@@ -61,14 +65,12 @@ class _FeedScreenState extends State<FeedScreen> {
           ),
         ),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.search),
-            onPressed: () {},
-          ),
-          IconButton(
-            icon: const Icon(Icons.notifications_none),
-            onPressed: () {},
-          ),
+          for (final e in <(IconData, Widget)>[
+            (Icons.search, const SearchScreen()),
+            (Icons.auto_stories, const StoryViewerScreen()),
+            (Icons.shopping_bag_outlined, const ShopScreen()),
+          ])
+            IconButton(icon: Icon(e.$1), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => e.$2))),
         ],
       ),
       body: _loading
@@ -164,17 +166,9 @@ class _PostCardState extends State<PostCard> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(post.username, style: const TextStyle(fontWeight: FontWeight.w700)),
-                      // KubsHub verified badge
-                      if (post.username.isNotEmpty)
-                        const Padding(
-                          padding: EdgeInsets.only(left: 4),
-                          child: Icon(Icons.verified, color: AppTheme.accent, size: 14),
-                        ),
-                      const Text('Just now', style: TextStyle(fontSize: 11, color: AppTheme.textSecondary)),
                     ],
                   ),
                 ),
-                IconButton(icon: const Icon(Icons.more_horiz, color: AppTheme.textSecondary), onPressed: () {}),
               ],
             ),
           ),
@@ -228,7 +222,7 @@ class _PostCardState extends State<PostCard> {
                 ),
                 IconButton(
                   icon: const Icon(Icons.send_outlined, color: AppTheme.textPrimary),
-                  onPressed: () {},
+                  onPressed: () => native.invokeMethod('share', post.imageUrls.isNotEmpty ? post.imageUrls.first : post.caption ?? ''),
                 ),
                 const Spacer(),
                 IconButton(
