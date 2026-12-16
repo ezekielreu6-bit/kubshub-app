@@ -142,7 +142,7 @@ class _ShortsScreenState extends State<ShortsScreen> {
 class _ShortItem extends StatefulWidget {
   final Map<String, dynamic> video;
   final VoidCallback onLongPress;
-  final VoidCallback onLike;
+  final Future<void> Function() onLike;
   final VoidCallback onComment;
   final VoidCallback onShare;
 
