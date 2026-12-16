@@ -12,6 +12,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Debug - show commit and imports
+        run: |
+          echo "Commit: $(git rev-parse HEAD)"
+          echo "--- feed_screen imports ---"
+          head -12 lib/screens/feed_screen.dart
+          echo "--- shorts_screen class ---"
+          head -15 lib/screens/shorts_screen.dart
+
       - name: Setup Java
         uses: actions/setup-java@v4
         with:
@@ -36,14 +44,12 @@ jobs:
           import os
           src = Image.open("assets/launcher_logo.jpg").convert("RGBA")
           w, h = src.size
-          # Crop to the K symbol (top portion, exclude wordmark)
           icon = src.crop((0, 0, w, int(h * 0.62)))
           iw, ih = icon.size
           side = max(iw, ih)
           square = Image.new("RGBA", (side, side), (0, 0, 0, 0))
           square.paste(icon, ((side - iw) // 2, (side - ih) // 2))
           master = square.resize((1024, 1024), Image.Resampling.LANCZOS)
-
           sizes = {
               "mipmap-mdpi": 48,
               "mipmap-hdpi": 72,
