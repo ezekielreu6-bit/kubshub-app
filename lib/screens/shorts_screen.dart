@@ -110,70 +110,128 @@ class _ShortsScreenState extends State<ShortsScreen> {
         itemCount: _videos.length,
         itemBuilder: (context, i) {
           final v = _videos[i];
-          return GestureDetector(
+          return _ShortItem(
+            video: v,
             onLongPress: () => _onLongPress(v),
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                Container(
-                  color: AppTheme.surfaceLight,
-                  child: const Center(child: Icon(Icons.play_circle_fill, size: 72, color: Colors.white54)),
-                ),
-                Positioned(
-                  left: 16,
-                  bottom: 100,
-                  right: 80,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('@${v['username'] ?? 'user'}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
-                      const SizedBox(height: 6),
-                      Text(v['caption'] ?? v['title'] ?? '', style: const TextStyle(fontSize: 14)),
-                    ],
-                  ),
-                ),
-                Positioned(
-                  right: 12,
-                  bottom: 120,
-                  child: Column(
-                    children: [
-                      IconButton(
-                        icon: const Icon(Icons.favorite, color: Colors.white, size: 32),
-                        onPressed: () async {
-                          try {
-                            await ApiService.likeVideo(v['id']);
-                            if (context.mounted) KubsToast.show(context, message: 'Liked', type: KubsToastType.success);
-                          } catch (e) {
-                            if (context.mounted) {
-                              KubsToast.show(context, message: e.toString().replaceFirst('Exception: ', ''), type: KubsToastType.error);
-                            }
-                          }
-                        },
-                      ),
-                      const SizedBox(height: 8),
-                      IconButton(
-                        icon: const Icon(Icons.chat_bubble, color: Colors.white, size: 30),
-                        onPressed: () {
-                          showModalBottomSheet(
-                            context: context,
-                            isScrollControlled: true,
-                            backgroundColor: Colors.transparent,
-                            builder: (_) => CommentsSheet(postId: v['id'], type: 'videos'),
-                          );
-                        },
-                      ),
-                      const SizedBox(height: 8),
-                      IconButton(
-                        icon: const Icon(Icons.share, color: Colors.white, size: 28),
-                        onPressed: () => _onLongPress(v),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
+            onLike: () async {
+              try {
+                await ApiService.likeVideo(v['id']);
+                if (context.mounted) KubsToast.show(context, message: 'Liked', type: KubsToastType.success);
+              } catch (e) {
+                if (context.mounted) {
+                  KubsToast.show(context, message: e.toString().replaceFirst('Exception: ', ''), type: KubsToastType.error);
+                }
+              }
+            },
+            onComment: () {
+              showModalBottomSheet(
+                context: context,
+                isScrollControlled: true,
+                backgroundColor: Colors.transparent,
+                builder: (_) => CommentsSheet(postId: v['id'], type: 'videos'),
+              );
+            },
+            onShare: () => _onLongPress(v),
           );
         },
+      ),
+    );
+  }
+}
+
+class _ShortItem extends StatefulWidget {
+  final Map<String, dynamic> video;
+  final VoidCallback onLongPress;
+  final VoidCallback onLike;
+  final VoidCallback onComment;
+  final VoidCallback onShare;
+
+  const _ShortItem({
+    required this.video,
+    required this.onLongPress,
+    required this.onLike,
+    required this.onComment,
+    required this.onShare,
+  });
+
+  @override
+  State<_ShortItem> createState() => _ShortItemState();
+}
+
+class _ShortItemState extends State<_ShortItem> {
+  bool _playing = true;
+
+  @override
+  Widget build(BuildContext context) {
+    final v = widget.video;
+    return GestureDetector(
+      onTap: () => setState(() => _playing = !_playing),
+      onLongPress: widget.onLongPress,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          Container(
+            color: AppTheme.surfaceLight,
+            child: Center(
+              child: Icon(
+                _playing ? Icons.pause_circle_filled : Icons.play_circle_fill,
+                size: 72,
+                color: Colors.white54,
+              ),
+            ),
+          ),
+          // Right side actions
+          Positioned(
+            right: 8,
+            bottom: 100,
+            child: Column(
+              children: [
+                _ActionBtn(icon: Icons.favorite, label: '${v['likes'] ?? 0}', onTap: widget.onLike),
+                const SizedBox(height: 16),
+                _ActionBtn(icon: Icons.chat_bubble, label: '${v['commentsCount'] ?? 0}', onTap: widget.onComment),
+                const SizedBox(height: 16),
+                _ActionBtn(icon: Icons.bookmark_border, label: 'Save', onTap: () {}),
+                const SizedBox(height: 16),
+                _ActionBtn(icon: Icons.share, label: 'Share', onTap: widget.onShare),
+              ],
+            ),
+          ),
+          // Bottom info
+          Positioned(
+            left: 16,
+            bottom: 40,
+            right: 80,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('@${v['username'] ?? 'user'}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                const SizedBox(height: 6),
+                Text(v['caption'] ?? v['title'] ?? '', style: const TextStyle(fontSize: 14), maxLines: 2, overflow: TextOverflow.ellipsis),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ActionBtn extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  const _ActionBtn({required this.icon, required this.label, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Column(
+        children: [
+          Icon(icon, color: Colors.white, size: 32),
+          const SizedBox(height: 2),
+          Text(label, style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600)),
+        ],
       ),
     );
   }
