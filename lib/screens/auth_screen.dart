@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../theme/app_theme.dart';
 import '../main.dart';
+import '../services/api_service.dart';
 import '../widgets/kubs_hub_loader.dart';
+import '../widgets/kubs_toast.dart';
 
 class AuthScreen extends StatefulWidget {
   const AuthScreen({super.key});
@@ -12,18 +14,20 @@ class AuthScreen extends StatefulWidget {
 }
 
 class _AuthScreenState extends State<AuthScreen> {
-  final _email = TextEditingController();
+  final _identifier = TextEditingController(); // email or username
   final _password = TextEditingController();
   final _username = TextEditingController();
+  final _email = TextEditingController();
   bool _isLogin = true;
   bool _loading = false;
   String? _error;
 
   @override
   void dispose() {
-    _email.dispose();
+    _identifier.dispose();
     _password.dispose();
     _username.dispose();
+    _email.dispose();
     super.dispose();
   }
 
@@ -33,12 +37,35 @@ class _AuthScreenState extends State<AuthScreen> {
       _error = null;
     });
     try {
-      // Placeholder — real Firebase Auth + backend token will be wired when host is ready
-      await Future.delayed(const Duration(milliseconds: 800));
+      String email;
+      if (_isLogin) {
+        final id = _identifier.text.trim();
+        if (id.isEmpty) throw Exception('Enter email or username');
+        if (id.contains('@')) {
+          email = id;
+        } else {
+          // Resolve username → email
+          final res = await ApiService.resolveUsername(id);
+          email = res['email'] as String;
+        }
+      } else {
+        email = _email.text.trim();
+        if (email.isEmpty || _username.text.trim().isEmpty) {
+          throw Exception('Username and email are required');
+        }
+      }
+
+      // Firebase Auth sign-in/sign-up will be wired when the host is live.
+      // For now we mark authenticated and store the email for bootstrap.
+      await Future.delayed(const Duration(milliseconds: 600));
       if (!mounted) return;
-      await context.read<AuthProvider>().login(_email.text.trim(), _password.text);
+      await context.read<AuthProvider>().login(email, _password.text);
+      if (mounted) {
+        KubsToast.show(context, message: _isLogin ? 'Welcome back' : 'Account created', type: KubsToastType.success);
+      }
     } catch (e) {
-      if (mounted) setState(() => _error = e.toString());
+      final msg = e.toString().replaceFirst('Exception: ', '');
+      setState(() => _error = msg.contains('username-not-found') ? 'Username not found' : msg);
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -69,12 +96,19 @@ class _AuthScreenState extends State<AuthScreen> {
                       decoration: const InputDecoration(labelText: 'Username', prefixIcon: Icon(Icons.person_outline)),
                     ),
                     const SizedBox(height: 12),
-                  ],
-                  TextField(
-                    controller: _email,
-                    keyboardType: TextInputType.emailAddress,
-                    decoration: const InputDecoration(labelText: 'Email', prefixIcon: Icon(Icons.mail_outline)),
-                  ),
+                    TextField(
+                      controller: _email,
+                      keyboardType: TextInputType.emailAddress,
+                      decoration: const InputDecoration(labelText: 'Email', prefixIcon: Icon(Icons.mail_outline)),
+                    ),
+                  ] else
+                    TextField(
+                      controller: _identifier,
+                      decoration: const InputDecoration(
+                        labelText: 'Email or username',
+                        prefixIcon: Icon(Icons.person_outline),
+                      ),
+                    ),
                   const SizedBox(height: 12),
                   TextField(
                     controller: _password,
