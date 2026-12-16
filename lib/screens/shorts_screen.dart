@@ -4,6 +4,7 @@ import '../theme/app_theme.dart';
 import '../services/api_service.dart';
 import '../widgets/kubs_hub_loader.dart';
 import '../widgets/kubs_toast.dart';
+import '../widgets/comments_sheet.dart';
 
 class ShortsScreen extends StatefulWidget {
   final String? initialId;
@@ -152,7 +153,14 @@ class _ShortsScreenState extends State<ShortsScreen> {
                       const SizedBox(height: 8),
                       IconButton(
                         icon: const Icon(Icons.chat_bubble, color: Colors.white, size: 30),
-                        onPressed: () {},
+                        onPressed: () {
+                          showModalBottomSheet(
+                            context: context,
+                            isScrollControlled: true,
+                            backgroundColor: Colors.transparent,
+                            builder: (_) => CommentsSheet(postId: v['id'], type: 'videos'),
+                          );
+                        },
                       ),
                       const SizedBox(height: 8),
                       IconButton(
