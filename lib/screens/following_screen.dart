@@ -1,35 +1,27 @@
 import 'package:flutter/material.dart';
-import '../theme/app_theme.dart';
+import '../services/api_service.dart';
+import '../services/data.dart';
+import '../widgets/load.dart';
+import 'view_profile_screen.dart';
 
 class FollowingScreen extends StatelessWidget {
-  final String title;
-  const FollowingScreen({super.key, this.title = 'Following'});
-
+  final String title, uid;
+  const FollowingScreen({super.key, required this.title, required this.uid});
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: Text(title)),
-      body: ListView.builder(
-        itemCount: 12,
-        itemBuilder: (context, i) {
-          return ListTile(
-            leading: CircleAvatar(
-              backgroundColor: AppTheme.surfaceLight,
-              child: Text('${i + 1}'),
-            ),
-            title: Text('user${i + 1}'),
-            subtitle: const Text('@animefan', style: TextStyle(color: AppTheme.textSecondary)),
-            trailing: OutlinedButton(
-              onPressed: () {},
-              style: OutlinedButton.styleFrom(
-                side: const BorderSide(color: AppTheme.accent),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-              ),
-              child: const Text('Following', style: TextStyle(color: AppTheme.accent, fontSize: 13)),
-            ),
-          );
-        },
-      ),
-    );
-  }
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: Text(title)),
+        body: Load(
+          fetch: () async => title == 'Followers'
+              ? listOf(await ApiService.getFollowers(uid), 'followers')
+              : listOf(await ApiService.getFollowing(uid), 'following'),
+          builder: (users) => ListView(children: [for (final u in users) userTile(context, u)]),
+        ),
+      );
 }
+
+Widget userTile(BuildContext context, Map u) => ListTile(
+      leading: const CircleAvatar(child: Icon(Icons.person)),
+      title: Text('${u['displayName'] ?? u['username'] ?? ''}'),
+      subtitle: Text('@${u['username'] ?? ''}'),
+      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ViewProfileScreen(userId: idOf(u), username: '${u['username'] ?? ''}'))),
+    );
