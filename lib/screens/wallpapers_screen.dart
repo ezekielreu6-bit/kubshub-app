@@ -66,7 +66,7 @@ class _WallpapersScreenState extends State<WallpapersScreen> {
                           if (url.isNotEmpty) {
                             Navigator.push(
                               context,
-                              MaterialPageRoute(builder: (_) => PhotoViewerScreen(url: url, username: w['username'])),
+                              MaterialPageRoute(builder: (_) => PhotoViewerScreen(url: url, username: w['username'], wallpaperId: '${w['id']}')),
                             );
                           }
                         },
