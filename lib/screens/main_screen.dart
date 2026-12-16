@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import '../theme/app_theme.dart';
 import 'feed_screen.dart';
 import 'wallpapers_screen.dart';
@@ -24,23 +25,72 @@ class _MainScreenState extends State<MainScreen> {
     ProfileScreen(),
   ];
 
+  static const _icons = [
+    _NavIcon(label: 'Home', asset: 'assets/icons/home.svg'),
+    _NavIcon(label: 'Walls', asset: 'assets/icons/wallpaper.svg'),
+    _NavIcon(label: 'Create', asset: 'assets/icons/add.svg'),
+    _NavIcon(label: 'Inbox', asset: 'assets/icons/chat.svg'),
+    _NavIcon(label: 'Profile', asset: 'assets/icons/profile.svg'),
+  ];
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       body: IndexedStack(index: _index, children: _screens),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _index,
-        onDestinationSelected: (i) => setState(() => _index = i),
-        backgroundColor: AppTheme.surface,
-        indicatorColor: AppTheme.accent.withOpacity(0.2),
-        destinations: const [
-          NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'Home'),
-          NavigationDestination(icon: Icon(Icons.wallpaper_outlined), selectedIcon: Icon(Icons.wallpaper), label: 'Walls'),
-          NavigationDestination(icon: Icon(Icons.add_box_outlined), selectedIcon: Icon(Icons.add_box), label: 'Create'),
-          NavigationDestination(icon: Icon(Icons.chat_bubble_outline), selectedIcon: Icon(Icons.chat_bubble), label: 'Inbox'),
-          NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: 'Profile'),
-        ],
+      bottomNavigationBar: Container(
+        decoration: const BoxDecoration(
+          color: AppTheme.surface,
+          border: Border(top: BorderSide(color: AppTheme.border, width: 0.5)),
+        ),
+        child: SafeArea(
+          child: SizedBox(
+            height: 64,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceAround,
+              children: List.generate(_icons.length, (i) {
+                final selected = _index == i;
+                final icon = _icons[i];
+                return GestureDetector(
+                  onTap: () => setState(() => _index = i),
+                  behavior: HitTestBehavior.opaque,
+                  child: SizedBox(
+                    width: 64,
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        SvgPicture.asset(
+                          icon.asset,
+                          width: 24,
+                          height: 24,
+                          colorFilter: ColorFilter.mode(
+                            selected ? AppTheme.accent : AppTheme.textSecondary,
+                            BlendMode.srcIn,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          icon.label,
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                            color: selected ? AppTheme.accent : AppTheme.textSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              }),
+            ),
+          ),
+        ),
       ),
     );
   }
+}
+
+class _NavIcon {
+  final String label;
+  final String asset;
+  const _NavIcon({required this.label, required this.asset});
 }
