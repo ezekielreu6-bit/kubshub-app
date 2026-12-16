@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
+import 'auth_service.dart';
 
 class ApiService {
   static const String defaultBaseUrl = 'https://kubshub-backend.onrender.com/api';
@@ -9,27 +10,51 @@ class ApiService {
   static const String _tokenKey = 'auth_token';
   static String? _token;
 
+  static String? _refresh;
+  static int _expires = 0;
+
+  /// Set by the app: shows the login screen, returns true once signed in.
+  static Future<bool> Function()? onAuthRequired;
+  static bool get isSignedIn => _token != null;
+
   static Future<void> init() async {
-    final prefs = await SharedPreferences.getInstance();
-    _token = prefs.getString(_tokenKey);
+    final p = await SharedPreferences.getInstance();
+    _token = p.getString(_tokenKey);
+    _refresh = p.getString('auth_refresh');
+    _expires = p.getInt('auth_expires') ?? 0;
   }
 
-  static Future<void> setToken(String? token) async {
+  static Future<void> saveSession(String token, String refresh, int seconds) async {
     _token = token;
-    final prefs = await SharedPreferences.getInstance();
-    if (token == null) {
-      await prefs.remove(_tokenKey);
-    } else {
-      await prefs.setString(_tokenKey, token);
-    }
+    _refresh = refresh;
+    _expires = DateTime.now().millisecondsSinceEpoch + (seconds - 60) * 1000;
+    final p = await SharedPreferences.getInstance();
+    await p.setString(_tokenKey, token);
+    await p.setString('auth_refresh', refresh);
+    await p.setInt('auth_expires', _expires);
+  }
+
+  static Future<void> clearSession() async {
+    _token = null;
+    _refresh = null;
+    final p = await SharedPreferences.getInstance();
+    await p.remove(_tokenKey);
+    await p.remove('auth_refresh');
+    await p.remove('auth_expires');
   }
 
   static Future<Map<String, String>> _headers({bool auth = true}) async {
     final headers = {'Content-Type': 'application/json'};
-    if (auth && _token != null) {
-      headers['Authorization'] = 'Bearer $_token';
+    if (auth && _refresh != null && DateTime.now().millisecondsSinceEpoch > _expires) {
+      await AuthService.refresh(_refresh!);
     }
+    if (auth && _token != null) headers['Authorization'] = 'Bearer $_token';
     return headers;
+  }
+
+  static Future<void> _gate(bool auth) async {
+    if (!auth || isSignedIn) return;
+    if (await onAuthRequired?.call() != true) throw Exception('Log in to continue');
   }
 
   static Future<dynamic> get(String path, {bool auth = true}) async {
@@ -38,6 +63,7 @@ class ApiService {
   }
 
   static Future<dynamic> post(String path, Map<String, dynamic>? body, {bool auth = true}) async {
+    await _gate(auth);
     final res = await http.post(
       Uri.parse('$baseUrl$path'),
       headers: await _headers(auth: auth),
@@ -47,6 +73,7 @@ class ApiService {
   }
 
   static Future<dynamic> patch(String path, Map<String, dynamic> body, {bool auth = true}) async {
+    await _gate(auth);
     final res = await http.patch(
       Uri.parse('$baseUrl$path'),
       headers: await _headers(auth: auth),
@@ -56,6 +83,7 @@ class ApiService {
   }
 
   static Future<dynamic> delete(String path, {bool auth = true}) async {
+    await _gate(auth);
     final res = await http.delete(Uri.parse('$baseUrl$path'), headers: await _headers(auth: auth));
     return _handle(res);
   }
