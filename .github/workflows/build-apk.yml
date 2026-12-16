@@ -11,27 +11,40 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
 
-      - name: Debug - show commit and imports
+      - name: Debug - show commit
         run: |
           echo "Commit: $(git rev-parse HEAD)"
-          echo "--- feed_screen imports ---"
+          echo "--- feed imports ---"
           head -12 lib/screens/feed_screen.dart
-          echo "--- shorts_screen class ---"
-          head -15 lib/screens/shorts_screen.dart
 
       - name: Setup Java
         uses: actions/setup-java@v4
         with:
           distribution: 'zulu'
           java-version: '17'
-          cache: gradle
 
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
           flutter-version: '3.24.0'
           channel: 'stable'
+          cache: false
+
+      - name: Clean previous builds
+        run: |
+          flutter clean
+          rm -rf build .dart_tool
+
+      - name: Bump version code
+        run: |
+          # Use run number as versionCode so Android always treats this as a new APK
+          VERSION_CODE=${{ github.run_number }}
+          sed -i "s/^version: .*/version: 1.0.${VERSION_CODE}+${VERSION_CODE}/" pubspec.yaml
+          echo "Version set to:"
+          grep '^version:' pubspec.yaml
 
       - name: Install dependencies
         run: flutter pub get
@@ -65,7 +78,6 @@ jobs:
               bg = Image.new("RGBA", (size, size), (10, 10, 15, 255))
               bg.paste(resized, (0, 0), resized)
               bg.convert("RGB").save(os.path.join(out_dir, "ic_launcher.png"))
-              print(f"Created {folder}/ic_launcher.png")
           print("Launcher icons generated")
           PY
 
@@ -74,19 +86,21 @@ jobs:
 
       - name: Rename APK
         run: |
-          TIMESTAMP=$(date +%Y%m%d-%H%M)
+          SHA=$(git rev-parse --short HEAD)
           cp build/app/outputs/flutter-apk/app-release.apk \
-             build/app/outputs/flutter-apk/kubshub-${TIMESTAMP}.apk
+             build/app/outputs/flutter-apk/kubshub-${SHA}-${{ github.run_number }}.apk
+          ls -la build/app/outputs/flutter-apk/
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: apk-${{ github.run_number }}
-          name: KubsHub APK (run ${{ github.run_number }})
+          name: KubsHub APK #${{ github.run_number }} (${{ github.sha }})
           body: |
-            Release APK built from commit ${{ github.sha }}
+            Built from commit ${{ github.sha }}
+            Version code: ${{ github.run_number }}
 
-            Download the `.apk` file below and install it on your Android device.
+            Download the `.apk` and install. Uninstall the old app first if the update does not apply.
           files: build/app/outputs/flutter-apk/kubshub-*.apk
           draft: false
           prerelease: false
