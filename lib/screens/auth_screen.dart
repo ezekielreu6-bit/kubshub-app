@@ -4,7 +4,7 @@ import '../theme/app_theme.dart';
 import '../main.dart';
 import '../services/api_service.dart';
 import '../widgets/kubs_hub_loader.dart';
-import '../widgets/kubs_toast.dart';
+import '../services/auth_service.dart';
 
 class AuthScreen extends StatefulWidget {
   const AuthScreen({super.key});
@@ -55,25 +55,52 @@ class _AuthScreenState extends State<AuthScreen> {
         }
       }
 
-      // Firebase Auth sign-in/sign-up will be wired when the host is live.
-      // For now we mark authenticated and store the email for bootstrap.
-      await Future.delayed(const Duration(milliseconds: 600));
-      if (!mounted) return;
-      await context.read<AuthProvider>().login(email, _password.text);
-      if (mounted) {
-        KubsToast.show(context, message: _isLogin ? 'Welcome back' : 'Account created', type: KubsToastType.success);
+      if (_password.text.isEmpty) throw Exception('Enter your password');
+      await AuthService.signIn(email, _password.text, signUp: !_isLogin);
+      try {
+        await ApiService.bootstrap();
+        if (!_isLogin) {
+          await ApiService.updateMe({'username': _username.text.trim().toLowerCase()});
+        } else if ((await ApiService.get2faStatus())['enabled'] == true) {
+          final code = await _askCode();
+          if (code == null) throw Exception('Two-factor code required');
+          await ApiService.verify2fa(code);
+        }
+      } catch (_) {
+        await ApiService.clearSession();
+        rethrow;
       }
+      if (!mounted) return;
+      context.read<AuthProvider>().completeLogin();
+      Navigator.pop(context, true);
     } catch (e) {
       final msg = e.toString().replaceFirst('Exception: ', '');
-      setState(() => _error = msg.contains('username-not-found') ? 'Username not found' : msg);
+      if (mounted) setState(() => _error = msg.contains('username-not-found') ? 'Username not found' : msg);
     } finally {
       if (mounted) setState(() => _loading = false);
     }
   }
 
+  Future<String?> _askCode() {
+    final c = TextEditingController();
+    return showDialog<String>(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Authenticator code'),
+        content: TextField(controller: c, keyboardType: TextInputType.number),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(ctx, c.text.trim()), child: const Text('Verify')),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      appBar: AppBar(),
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
