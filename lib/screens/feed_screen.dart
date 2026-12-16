@@ -7,6 +7,7 @@ import '../widgets/kubs_hub_loader.dart';
 import '../widgets/kubs_toast.dart';
 import '../widgets/comments_sheet.dart';
 import 'shorts_screen.dart';
+import 'photo_viewer_screen.dart';
 
 class FeedScreen extends StatefulWidget {
   const FeedScreen({super.key});
@@ -163,6 +164,12 @@ class _PostCardState extends State<PostCard> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(post.username, style: const TextStyle(fontWeight: FontWeight.w700)),
+                      // KubsHub verified badge
+                      if (post.username.isNotEmpty)
+                        const Padding(
+                          padding: EdgeInsets.only(left: 4),
+                          child: Icon(Icons.verified, color: AppTheme.accent, size: 14),
+                        ),
                       const Text('Just now', style: TextStyle(fontSize: 11, color: AppTheme.textSecondary)),
                     ],
                   ),
@@ -172,12 +179,16 @@ class _PostCardState extends State<PostCard> {
             ),
           ),
           GestureDetector(
-            onTap: isVideo
-                ? () => Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (_) => ShortsScreen(initialId: post.id)),
-                    )
-                : null,
+            onTap: () {
+              if (isVideo) {
+                Navigator.push(context, MaterialPageRoute(builder: (_) => ShortsScreen(initialId: post.id)));
+              } else if (post.imageUrls.isNotEmpty) {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => PhotoViewerScreen(url: post.imageUrls.first, username: post.username)),
+                );
+              }
+            },
             child: AspectRatio(
               aspectRatio: 1,
               child: post.imageUrls.isNotEmpty
