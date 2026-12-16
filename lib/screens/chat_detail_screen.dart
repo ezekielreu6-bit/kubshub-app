@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:provider/provider.dart';
+import '../main.dart';
 import '../theme/app_theme.dart';
 import '../services/api_service.dart';
 import '../widgets/kubs_hub_loader.dart';
@@ -88,7 +90,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
                 KubsToast.show(context, message: 'Copied', type: KubsToastType.success);
               },
             ),
-            if (msg['senderId'] == 'me' || msg['isMe'] == true)
+            if (msg['senderId'] == context.read<AuthProvider>().currentUser?['id'] || msg['isMe'] == true)
               ListTile(
                 leading: const Icon(Icons.delete, color: AppTheme.danger),
                 title: const Text('Delete', style: TextStyle(color: AppTheme.danger)),
@@ -185,7 +187,6 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(widget.name, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-                const Text('online', style: TextStyle(fontSize: 11, color: AppTheme.success)),
               ],
             ),
           ],
@@ -202,7 +203,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
                     itemCount: _messages.length,
                     itemBuilder: (context, i) {
                       final msg = _messages[_messages.length - 1 - i];
-                      final isMe = msg['isMe'] == true || msg['senderId'] == 'me';
+                      final isMe = msg['isMe'] == true || msg['senderId'] == context.read<AuthProvider>().currentUser?['id'];
                       final isGif = msg['type'] == 'gif' || msg['mediaUrl'] != null;
                       return Align(
                         alignment: isMe ? Alignment.centerRight : Alignment.centerLeft,
@@ -234,7 +235,6 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
               child: Row(
                 children: [
                   IconButton(icon: const Icon(Icons.gif_box_outlined, color: AppTheme.accent), onPressed: _openGifPicker),
-                  IconButton(icon: const Icon(Icons.add_circle_outline, color: AppTheme.accent), onPressed: () {}),
                   Expanded(
                     child: TextField(
                       controller: _controller,
