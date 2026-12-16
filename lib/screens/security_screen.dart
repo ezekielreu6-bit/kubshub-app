@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 import '../services/api_service.dart';
+import '../services/auth_service.dart';
 import '../widgets/kubs_hub_loader.dart';
 import '../widgets/kubs_toast.dart';
 
@@ -145,7 +146,15 @@ class _SecurityScreenState extends State<SecurityScreen> {
                   leading: const Icon(Icons.password, color: AppTheme.accent),
                   title: const Text('Change password'),
                   trailing: const Icon(Icons.chevron_right, color: AppTheme.textSecondary),
-                  onTap: () {},
+                  onTap: () async {
+                    var message = 'Password reset email sent';
+                    try {
+                      await AuthService.resetPassword();
+                    } catch (e) {
+                      message = '$e';
+                    }
+                    if (mounted) KubsToast.show(context, message: message);
+                  },
                 ),
               ],
             ),
