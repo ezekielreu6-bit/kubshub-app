@@ -6,9 +6,13 @@ import 'screens/main_screen.dart';
 import 'services/api_service.dart';
 import 'widgets/kubs_hub_loader.dart';
 
+final navigatorKey = GlobalKey<NavigatorState>();
+
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await ApiService.init();
+  ApiService.onAuthRequired = () async =>
+      await navigatorKey.currentState?.push<bool>(MaterialPageRoute(builder: (_) => const AuthScreen())) ?? false;
   runApp(const KubsHubApp());
 }
 
@@ -21,6 +25,7 @@ class KubsHubApp extends StatelessWidget {
       create: (_) => AuthProvider(),
       child: MaterialApp(
         title: 'KubsHub',
+        navigatorKey: navigatorKey,
         debugShowCheckedModeBanner: false,
         theme: AppTheme.darkTheme,
         home: const SplashScreen(),
@@ -43,7 +48,7 @@ class _SplashScreenState extends State<SplashScreen> {
     Future.delayed(const Duration(milliseconds: 2800), () {
       if (mounted) {
         Navigator.of(context).pushReplacement(
-          MaterialPageRoute(builder: (_) => const AuthWrapper()),
+          MaterialPageRoute(builder: (_) => const MainScreen()),
         );
       }
     });
@@ -60,43 +65,33 @@ class _SplashScreenState extends State<SplashScreen> {
   }
 }
 
-class AuthWrapper extends StatelessWidget {
-  const AuthWrapper({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final auth = context.watch<AuthProvider>();
-    if (auth.isLoading) {
-      return const Scaffold(
-        body: Center(child: KubsHubLoader(size: 120, showWordmark: false)),
-      );
-    }
-    return auth.isAuthenticated ? const MainScreen() : const AuthScreen();
-  }
-}
-
 class AuthProvider extends ChangeNotifier {
-  bool isAuthenticated = false;
-  bool isLoading = true;
+  bool isAuthenticated = ApiService.isSignedIn;
   Map<String, dynamic>? currentUser;
 
   AuthProvider() {
-    _checkAuth();
+    if (isAuthenticated) _loadUser();
   }
 
-  Future<void> _checkAuth() async {
-    await Future.delayed(const Duration(milliseconds: 400));
-    isLoading = false;
+  Future<void> _loadUser() async {
+    try {
+      final d = await ApiService.getMe();
+      currentUser = Map<String, dynamic>.from(d['user'] ?? d);
+      currentUser!['id'] ??= currentUser!['uid'];
+    } catch (_) {
+      isAuthenticated = ApiService.isSignedIn;
+    }
     notifyListeners();
   }
 
-  Future<void> login(String email, String password) async {
+  Future<void> completeLogin() async {
     isAuthenticated = true;
     notifyListeners();
+    await _loadUser();
   }
 
   Future<void> logout() async {
-    await ApiService.setToken(null);
+    await ApiService.clearSession();
     isAuthenticated = false;
     currentUser = null;
     notifyListeners();
