@@ -1,51 +1,169 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../theme/app_theme.dart';
+import '../services/api_service.dart';
+import '../widgets/kubs_hub_loader.dart';
+import '../widgets/kubs_toast.dart';
 
-class ShortsScreen extends StatelessWidget {
-  const ShortsScreen({super.key});
+class ShortsScreen extends StatefulWidget {
+  final String? initialId;
+  const ShortsScreen({super.key, this.initialId});
+
+  @override
+  State<ShortsScreen> createState() => _ShortsScreenState();
+}
+
+class _ShortsScreenState extends State<ShortsScreen> {
+  List<Map<String, dynamic>> _videos = [];
+  bool _loading = true;
+  PageController? _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() => _loading = true);
+    try {
+      final data = await ApiService.getVideos(limit: 30);
+      final list = (data['videos'] as List?)?.cast<Map<String, dynamic>>() ?? [];
+      setState(() {
+        _videos = list;
+        _loading = false;
+      });
+      if (widget.initialId != null) {
+        final idx = list.indexWhere((v) => v['id'] == widget.initialId);
+        if (idx >= 0) {
+          _controller = PageController(initialPage: idx);
+        }
+      }
+      _controller ??= PageController();
+    } catch (e) {
+      setState(() => _loading = false);
+      if (mounted) KubsToast.show(context, message: e.toString().replaceFirst('Exception: ', ''), type: KubsToastType.error);
+    }
+  }
+
+  void _onLongPress(Map<String, dynamic> video) {
+    HapticFeedback.mediumImpact();
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: AppTheme.surface,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SizedBox(height: 8),
+            Container(width: 40, height: 4, decoration: BoxDecoration(color: AppTheme.border, borderRadius: BorderRadius.circular(2))),
+            const SizedBox(height: 12),
+            ListTile(
+              leading: const Icon(Icons.share, color: AppTheme.accent),
+              title: const Text('Share'),
+              onTap: () {
+                Navigator.pop(ctx);
+                final link = 'https://kubshub.links/${video['id']}';
+                Clipboard.setData(ClipboardData(text: link));
+                KubsToast.show(context, message: 'Link copied', type: KubsToastType.success);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.download, color: AppTheme.accent),
+              title: const Text('Download'),
+              subtitle: const Text('Watermark will be added', style: TextStyle(color: AppTheme.textSecondary, fontSize: 12)),
+              onTap: () {
+                Navigator.pop(ctx);
+                KubsToast.show(context, message: 'Download with watermark coming next', type: KubsToastType.info);
+              },
+            ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
+    if (_loading) {
+      return const Scaffold(
+        backgroundColor: Colors.black,
+        body: Center(child: KubsHubLoader(size: 80, showWordmark: false)),
+      );
+    }
+    if (_videos.isEmpty) {
+      return Scaffold(
+        backgroundColor: Colors.black,
+        appBar: AppBar(backgroundColor: Colors.transparent),
+        body: const Center(child: Text('No videos yet', style: TextStyle(color: AppTheme.textSecondary))),
+      );
+    }
+
     return Scaffold(
       backgroundColor: Colors.black,
       body: PageView.builder(
+        controller: _controller,
         scrollDirection: Axis.vertical,
-        itemCount: 5,
+        itemCount: _videos.length,
         itemBuilder: (context, i) {
-          return Stack(
-            fit: StackFit.expand,
-            children: [
-              Container(
-                color: AppTheme.surfaceLight,
-                child: const Center(child: Icon(Icons.play_circle_fill, size: 72, color: Colors.white54)),
-              ),
-              Positioned(
-                left: 16,
-                bottom: 80,
-                right: 80,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('@user${i + 1}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
-                    const SizedBox(height: 6),
-                    const Text('Short caption goes here', style: TextStyle(fontSize: 14)),
-                  ],
+          final v = _videos[i];
+          return GestureDetector(
+            onLongPress: () => _onLongPress(v),
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                Container(
+                  color: AppTheme.surfaceLight,
+                  child: const Center(child: Icon(Icons.play_circle_fill, size: 72, color: Colors.white54)),
                 ),
-              ),
-              Positioned(
-                right: 12,
-                bottom: 100,
-                child: Column(
-                  children: const [
-                    Icon(Icons.favorite, color: Colors.white, size: 32),
-                    SizedBox(height: 16),
-                    Icon(Icons.chat_bubble, color: Colors.white, size: 30),
-                    SizedBox(height: 16),
-                    Icon(Icons.share, color: Colors.white, size: 28),
-                  ],
+                Positioned(
+                  left: 16,
+                  bottom: 100,
+                  right: 80,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('@${v['username'] ?? 'user'}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                      const SizedBox(height: 6),
+                      Text(v['caption'] ?? v['title'] ?? '', style: const TextStyle(fontSize: 14)),
+                    ],
+                  ),
                 ),
-              ),
-            ],
+                Positioned(
+                  right: 12,
+                  bottom: 120,
+                  child: Column(
+                    children: [
+                      IconButton(
+                        icon: const Icon(Icons.favorite, color: Colors.white, size: 32),
+                        onPressed: () async {
+                          try {
+                            await ApiService.likeVideo(v['id']);
+                            if (context.mounted) KubsToast.show(context, message: 'Liked', type: KubsToastType.success);
+                          } catch (e) {
+                            if (context.mounted) {
+                              KubsToast.show(context, message: e.toString().replaceFirst('Exception: ', ''), type: KubsToastType.error);
+                            }
+                          }
+                        },
+                      ),
+                      const SizedBox(height: 8),
+                      IconButton(
+                        icon: const Icon(Icons.chat_bubble, color: Colors.white, size: 30),
+                        onPressed: () {},
+                      ),
+                      const SizedBox(height: 8),
+                      IconButton(
+                        icon: const Icon(Icons.share, color: Colors.white, size: 28),
+                        onPressed: () => _onLongPress(v),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           );
         },
       ),
