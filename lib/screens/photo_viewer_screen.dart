@@ -51,12 +51,19 @@ class _PhotoViewerScreenState extends State<PhotoViewerScreen> {
       ),
       bottomNavigationBar: SafeArea(
         child: Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
-          if (widget.wallpaperId != null)
+          if (widget.wallpaperId != null) ...[
             IconButton(
               icon: Icon(_loved ? Icons.favorite : Icons.favorite_border, color: _loved ? AppTheme.danger : Colors.white),
               onPressed: _busy ? null : () => _run(_love),
             ),
-          ElevatedButton(onPressed: _busy ? null : () => _run(_apply), child: const Padding(padding: EdgeInsets.symmetric(horizontal: 16), child: Text('Apply as wallpaper'))),
+            ElevatedButton(onPressed: _busy ? null : () => _run(_apply), child: const Padding(padding: EdgeInsets.symmetric(horizontal: 16), child: Text('Apply as wallpaper'))),
+          ] else if (widget.username != null)
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Text('@${widget.username}', style: const TextStyle(color: Colors.white)),
+              ),
+            ),
           IconButton(icon: const Icon(Icons.share, color: Colors.white), onPressed: () => native.invokeMethod('share', widget.wallpaperId != null ? 'https://kubshub.vercel.app/wallpaper/${widget.wallpaperId}' : widget.url)),
         ]),
       ),
