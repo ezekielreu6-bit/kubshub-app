@@ -57,7 +57,7 @@ class _PhotoViewerScreenState extends State<PhotoViewerScreen> {
               onPressed: _busy ? null : () => _run(_love),
             ),
           ElevatedButton(onPressed: _busy ? null : () => _run(_apply), child: const Padding(padding: EdgeInsets.symmetric(horizontal: 16), child: Text('Apply as wallpaper'))),
-          IconButton(icon: const Icon(Icons.share, color: Colors.white), onPressed: () => native.invokeMethod('share', widget.url)),
+          IconButton(icon: const Icon(Icons.share, color: Colors.white), onPressed: () => native.invokeMethod('share', widget.wallpaperId != null ? 'https://kubshub.vercel.app/wallpaper/${widget.wallpaperId}' : widget.url)),
         ]),
       ),
     );
