@@ -59,21 +59,23 @@ class _MangaScreenState extends State<MangaScreen> {
         'order[followedCount]': 'desc',
         if (q.trim().isNotEmpty) 'title': q.trim(),
       });
-      final res = await http.get(uri);
+      final res = await http.get(uri, headers: {'User-Agent': 'KubsHub/1.0'});
+      if (res.statusCode != 200) throw Exception('MangaDex ${res.statusCode}');
       final data = jsonDecode(res.body);
       final list = (data['data'] as List?) ?? [];
       final out = <Map<String, dynamic>>[];
       for (final m in list) {
-        final attrs = m['attributes'] ?? {};
-        final title = (attrs['title'] as Map?)?.values.first ?? 'Untitled';
+        final attrs = m['attributes'] is Map ? m['attributes'] as Map : {};
+        final titles = attrs['title'] is Map ? attrs['title'] as Map : {};
+        final title = '${titles['en'] ?? titles.values.firstOrNull ?? 'Untitled'}';
         String? cover;
         for (final rel in (m['relationships'] as List?) ?? []) {
-          if (rel['type'] == 'cover_art') {
+          if (rel is Map && rel['type'] == 'cover_art') {
             final file = rel['attributes']?['fileName'];
             if (file != null) cover = 'https://uploads.mangadex.org/covers/${m['id']}/$file.256.jpg';
           }
         }
-        out.add({'id': m['id'], 'title': title, 'cover': cover, 'desc': attrs['description']?['en'] ?? ''});
+        out.add({'id': m['id'], 'title': title, 'cover': cover, 'desc': ''});
       }
       if (mounted) setState(() { _manga = out; _loading = false; });
     } catch (e) {
@@ -182,7 +184,7 @@ class _MangaDetailScreenState extends State<MangaDetailScreen> {
         'order[chapter]': 'asc',
         'contentRating[]': 'safe',
       });
-      final res = await http.get(uri);
+      final res = await http.get(uri, headers: {'User-Agent': 'KubsHub/1.0'});
       final data = jsonDecode(res.body);
       final list = (data['data'] as List?) ?? [];
       setState(() {
