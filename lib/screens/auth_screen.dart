@@ -5,6 +5,7 @@ import '../main.dart';
 import '../services/api_service.dart';
 import '../widgets/kubs_hub_loader.dart';
 import '../services/auth_service.dart';
+import 'two_factor_screen.dart';
 
 class AuthScreen extends StatefulWidget {
   const AuthScreen({super.key});
@@ -57,19 +58,29 @@ class _AuthScreenState extends State<AuthScreen> {
 
       if (_password.text.isEmpty) throw Exception('Enter your password');
       await AuthService.signIn(email, _password.text, signUp: !_isLogin);
-      try {
-        await ApiService.bootstrap();
-        if (!_isLogin) {
-          await ApiService.updateMe({'username': _username.text.trim().toLowerCase()});
-        } else if ((await ApiService.get2faStatus())['enabled'] == true) {
-          final code = await _askCode();
-          if (code == null) throw Exception('Two-factor code required');
-          await ApiService.verify2fa(code);
+
+      // Check 2FA before bootstrap. Status uses requireAuthNo2fa so it works
+      // even when the session still owes a code.
+      if (_isLogin) {
+        final status = await ApiService.get2faStatus();
+        if (status['enabled'] == true && status['verified'] != true) {
+          if (!mounted) return;
+          final ok = await Navigator.push<bool>(
+            context,
+            MaterialPageRoute(builder: (_) => const TwoFactorScreen()),
+          );
+          if (ok != true) {
+            await ApiService.clearSession();
+            throw Exception('Two-factor code required');
+          }
         }
-      } catch (_) {
-        await ApiService.clearSession();
-        rethrow;
       }
+
+      await ApiService.bootstrap();
+      if (!_isLogin) {
+        await ApiService.updateMe({'username': _username.text.trim().toLowerCase()});
+      }
+
       if (!mounted) return;
       context.read<AuthProvider>().completeLogin();
       Navigator.pop(context, true);
@@ -79,22 +90,6 @@ class _AuthScreenState extends State<AuthScreen> {
     } finally {
       if (mounted) setState(() => _loading = false);
     }
-  }
-
-  Future<String?> _askCode() {
-    final c = TextEditingController();
-    return showDialog<String>(
-      context: context,
-      barrierDismissible: false,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Authenticator code'),
-        content: TextField(controller: c, keyboardType: TextInputType.number),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-          TextButton(onPressed: () => Navigator.pop(ctx, c.text.trim()), child: const Text('Verify')),
-        ],
-      ),
-    );
   }
 
   @override
