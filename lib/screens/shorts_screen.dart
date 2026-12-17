@@ -64,7 +64,7 @@ class _VideoState extends State<_Video> {
               IconButton(
                   icon: const Icon(Icons.chat_bubble),
                   onPressed: () => showModalBottomSheet(context: context, isScrollControlled: true, builder: (_) => CommentsSheet(postId: idOf(widget.v), type: 'videos'))),
-              IconButton(icon: const Icon(Icons.share), onPressed: () => native.invokeMethod('share', '${widget.v['videoUrl'] ?? widget.v['url']}')),
+              IconButton(icon: const Icon(Icons.share), onPressed: () => native.invokeMethod('share', 'https://kubshub.vercel.app/video/${widget.v['id']}')),
             ]),
           ),
         ]),
