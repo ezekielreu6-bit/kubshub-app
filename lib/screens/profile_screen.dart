@@ -116,7 +116,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         child: const Text('Edit profile'))),
                     const SizedBox(width: 10),
                     Expanded(child: OutlinedButton(
-                        onPressed: () => native.invokeMethod('share', 'Find me on KubsHub: @${u['username']}'),
+                        onPressed: () => native.invokeMethod('share', 'https://kubshub.vercel.app/${u['username']}'),
                         child: const Text('Share'))),
                   ]),
                 ),
