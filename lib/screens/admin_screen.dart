@@ -79,6 +79,17 @@ class _AdminScreenState extends State<AdminScreen> {
     }
   }
 
+
+  Future<void> _verify(String id, bool verified) async {
+    try {
+      await ApiService.patch('/admin/users/$id/verified-status', {'verified': verified});
+      await _load();
+      if (mounted) KubsToast.show(context, message: verified ? 'Verified' : 'Verification removed', type: KubsToastType.success);
+    } catch (e) {
+      if (mounted) KubsToast.show(context, message: e.toString().replaceFirst('Exception: ', ''), type: KubsToastType.error);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -183,10 +194,12 @@ class _AdminScreenState extends State<AdminScreen> {
                   onSelected: (v) {
                     if (v == 'ban') _ban(u['id'], !banned);
                     if (v == 'admin') _toggleAdmin(u['id'], !isAdmin);
+                    if (v == 'verify') _verify(u['id'], u['isVerified'] != true);
                   },
                   itemBuilder: (_) => [
                     PopupMenuItem(value: 'ban', child: Text(banned ? 'Unban' : 'Ban')),
                     PopupMenuItem(value: 'admin', child: Text(isAdmin ? 'Remove admin' : 'Make admin')),
+                    PopupMenuItem(value: 'verify', child: Text(u['isVerified'] == true ? 'Remove verified' : 'Verify')),
                   ],
                 ),
               );
