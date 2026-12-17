@@ -5,6 +5,8 @@ import 'screens/auth_screen.dart';
 import 'screens/main_screen.dart';
 import 'services/api_service.dart';
 import 'widgets/kubs_hub_loader.dart';
+import 'screens/link_router.dart';
+import 'services/data.dart';
 
 final navigatorKey = GlobalKey<NavigatorState>();
 
@@ -45,12 +47,18 @@ class _SplashScreenState extends State<SplashScreen> {
   @override
   void initState() {
     super.initState();
-    Future.delayed(const Duration(milliseconds: 2800), () {
-      if (mounted) {
-        Navigator.of(context).pushReplacement(
-          MaterialPageRoute(builder: (_) => const MainScreen()),
-        );
-      }
+    Future.delayed(const Duration(milliseconds: 2800), () async {
+      if (!mounted) return;
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(builder: (_) => const MainScreen()),
+      );
+      final raw = await native.invokeMethod<String>('launchUri');
+      if (raw == null || raw.isEmpty) return;
+      final uri = Uri.tryParse(raw);
+      if (uri == null) return;
+      await Future.delayed(const Duration(milliseconds: 300));
+      final ctx = navigatorKey.currentContext;
+      if (ctx != null) openSharedLink(ctx, uri);
     });
   }
 
