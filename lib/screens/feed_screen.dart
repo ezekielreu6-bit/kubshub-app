@@ -227,7 +227,10 @@ class _PostCardState extends State<PostCard> {
                 ),
                 IconButton(
                   icon: const Icon(Icons.send_outlined, color: AppTheme.textPrimary),
-                  onPressed: () => native.invokeMethod('share', post.imageUrls.isNotEmpty ? post.imageUrls.first : post.caption ?? ''),
+                  onPressed: () {
+                    final kind = post.type == 'videos' ? 'video' : 'post';
+                    native.invokeMethod('share', 'https://kubshub.vercel.app/$kind/${post.id}');
+                  },
                 ),
                 const Spacer(),
                 IconButton(
