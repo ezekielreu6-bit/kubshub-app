@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../theme/app_theme.dart';
 import '../main.dart';
 import '../services/api_service.dart';
 import '../services/data.dart';
@@ -51,7 +52,7 @@ class _InboxScreenState extends State<InboxScreen> {
     final names = c['participantNames'];
     final others = names is Map ? names.entries.where((e) => e.key != me).map((e) => e.value).toList() : const [];
     final other = others.isEmpty ? null : others.first;
-    return '${c['name'] ?? c['otherName'] ?? c['otherUser']?['username'] ?? other ?? 'Chat'}';
+    return '${c['chatName'] ?? c['name'] ?? c['otherName'] ?? c['otherUser']?['username'] ?? other ?? 'Chat'}';
   }
 
   void _open(String id, String name) => Navigator.push(
@@ -120,10 +121,18 @@ class _InboxScreenState extends State<InboxScreen> {
                   IconButton(icon: const Icon(Icons.close), onPressed: () => _run(() => ApiService.respondFollowRequest(idOf(r), false))),
                 ]),
               )),
-          _list(_activity, 'No activity yet', (n) => ListTile(
-                title: Text('${n['title'] ?? n['message'] ?? n['text'] ?? ''}'),
-                subtitle: n['body'] == null ? null : Text('${n['body']}'),
-              )),
+          _list(_activity, 'No activity yet', (n) {
+            final who = n['username'] ?? n['fromUsername'] ?? n['actor']?['username'];
+            final kind = '${n['type'] ?? n['title'] ?? ''}';
+            final text = who != null
+                ? '@$who ${kind.toLowerCase().contains('like') ? 'liked your post' : (n['message'] ?? n['text'] ?? kind)}'
+                : '${n['title'] ?? n['message'] ?? n['text'] ?? 'Update'}';
+            return ListTile(
+              leading: const CircleAvatar(child: Icon(Icons.favorite, size: 18)),
+              title: Text(text),
+              subtitle: n['body'] == null ? null : Text('${n['body']}', style: const TextStyle(color: AppTheme.textSecondary)),
+            );
+          }),
         ]),
       ),
     );
