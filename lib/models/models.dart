@@ -51,15 +51,27 @@ class PostModel {
     this.commentsCount = 0,
   });
 
-  factory PostModel.fromJson(Map<String, dynamic> json) => PostModel(
-        id: json['id'] ?? '',
-        type: json['type'] ?? 'feed',
-        userId: json['userId'] ?? '',
-        username: json['username'] ?? '',
-        userAvatar: json['userAvatar'],
-        caption: json['caption'],
-        imageUrls: (json['imageUrls'] as List?)?.cast<String>() ?? const [],
-        likes: json['likes'] ?? 0,
-        commentsCount: json['commentsCount'] ?? 0,
-      );
+  factory PostModel.fromJson(Map<String, dynamic> json) {
+        final urls = <String>[];
+        final raw = json['imageUrls'] ?? json['images'];
+        if (raw is List) {
+          for (final e in raw) {
+            if (e != null) urls.add(e.toString());
+          }
+        }
+        final single = json['imageUrl'] ?? json['thumbnailUrl'] ?? json['url'];
+        if (urls.isEmpty && single != null) urls.add(single.toString());
+        final likes = json['likes'];
+        return PostModel(
+          id: '${json['id'] ?? ''}',
+          type: '${json['type'] ?? 'feed'}',
+          userId: '${json['userId'] ?? ''}',
+          username: '${json['username'] ?? ''}',
+          userAvatar: json['userAvatar'] ?? json['avatarUrl'] ?? json['photoURL'],
+          caption: json['caption'] ?? json['title'],
+          imageUrls: urls,
+          likes: likes is List ? likes.length : (likes is num ? likes.toInt() : 0),
+          commentsCount: json['commentsCount'] is num ? (json['commentsCount'] as num).toInt() : 0,
+        );
+      }
 }
