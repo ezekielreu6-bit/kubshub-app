@@ -33,8 +33,8 @@ class _CommentsSheetState extends State<CommentsSheet> {
   Future<void> _load() async {
     setState(() => _loading = true);
     try {
-      final data = await ApiService.getComments(widget.postId);
-      final list = (data['comments'] as List?)?.cast<Map<String, dynamic>>() ?? [];
+      final data = await ApiService.getComments(widget.postId, type: widget.type == 'videos' ? 'videos' : 'feed');
+      final list = (data['comments'] as List?)?.map((e) => Map<String, dynamic>.from(e as Map)).toList() ?? [];
       setState(() {
         _comments = list;
         _loading = false;
@@ -49,7 +49,7 @@ class _CommentsSheetState extends State<CommentsSheet> {
     if (text.isEmpty) return;
     _controller.clear();
     try {
-      await ApiService.addComment(widget.postId, {'text': text, 'type': widget.type});
+      await ApiService.addComment(widget.postId, {'text': text}, type: widget.type == 'videos' ? 'videos' : 'feed');
       await _load();
     } catch (e) {
       if (mounted) KubsToast.show(context, message: e.toString().replaceFirst('Exception: ', ''), type: KubsToastType.error);
