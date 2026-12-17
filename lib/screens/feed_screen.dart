@@ -8,7 +8,7 @@ import '../widgets/kubs_toast.dart';
 import '../widgets/comments_sheet.dart';
 import 'shorts_screen.dart';
 import 'search_screen.dart';
-import 'story_viewer_screen.dart';
+import 'manga_screen.dart';
 import 'shop_screen.dart';
 import '../services/data.dart';
 import 'photo_viewer_screen.dart';
@@ -72,7 +72,7 @@ class _FeedScreenState extends State<FeedScreen> {
         actions: [
           for (final e in <(IconData, Widget)>[
             (Icons.search, const SearchScreen()),
-            (Icons.auto_stories, const StoryViewerScreen()),
+            (Icons.menu_book, const MangaScreen()),
             (Icons.shopping_bag_outlined, const ShopScreen()),
           ])
             IconButton(icon: Icon(e.$1), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => e.$2))),
