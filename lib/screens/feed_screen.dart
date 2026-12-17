@@ -37,10 +37,15 @@ class _FeedScreenState extends State<FeedScreen> {
       _error = null;
     });
     try {
-      final data = await ApiService.getFeed(limit: 30);
-      final list = (data['posts'] as List?) ?? [];
+      final results = await Future.wait([
+        ApiService.getFeed(limit: 30),
+        ApiService.getVideos(limit: 20),
+      ]);
+      final feed = (results[0]['posts'] as List?) ?? (results[0]['items'] as List?) ?? [];
+      final videos = (results[1]['videos'] as List?) ?? (results[1]['items'] as List?) ?? [];
+      final all = [...feed, ...videos];
       setState(() {
-        _posts = list.map((e) => PostModel.fromJson(Map<String, dynamic>.from(e))).toList();
+        _posts = all.map((e) => PostModel.fromJson(Map<String, dynamic>.from(e as Map))).toList();
         _loading = false;
       });
     } catch (e) {
