@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import '../theme/app_theme.dart';
+import '../services/data.dart';
 import '../widgets/kubs_hub_loader.dart';
 import '../widgets/kubs_toast.dart';
 
@@ -223,7 +224,15 @@ class _MangaDetailScreenState extends State<MangaDetailScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(widget.manga['title'])),
+      appBar: AppBar(
+        title: Text(widget.manga['title']),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.share_outlined),
+            onPressed: () => native.invokeMethod('share', 'https://kubshub.vercel.app/manga/${widget.manga['id']}'),
+          ),
+        ],
+      ),
       body: _loading
           ? const Center(child: KubsHubLoader(size: 48, showWordmark: false))
           : ListView.builder(
