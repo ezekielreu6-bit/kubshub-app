@@ -11,6 +11,18 @@ import io.flutter.plugin.common.MethodChannel
 
 class MainActivity: FlutterActivity() {
     private var picking: MethodChannel.Result? = null
+    private var launchUri: String? = null
+
+    override fun onCreate(savedInstanceState: android.os.Bundle?) {
+        super.onCreate(savedInstanceState)
+        launchUri = intent?.dataString
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        launchUri = intent.dataString
+    }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
@@ -58,6 +70,10 @@ class MainActivity: FlutterActivity() {
                 "pick" -> {
                     picking = result
                     startActivityForResult(Intent(Intent.ACTION_GET_CONTENT).setType(call.arguments as String), 7)
+                }
+                "launchUri" -> {
+                    result.success(launchUri)
+                    launchUri = null
                 }
                 else -> result.notImplemented()
             }
