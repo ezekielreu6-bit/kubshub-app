@@ -138,8 +138,10 @@ class ApiService {
   static Future<dynamic> createFeedPost(Map<String, dynamic> data) => post('/feed', data);
   static Future<dynamic> likePost(String id, String type) => post('/feed/like-toggle', {'id': id, 'type': type});
   static Future<dynamic> savePost(String id, String type) => post('/feed/save-toggle', {'id': id, 'type': type});
-  static Future<dynamic> getComments(String id) => get('/feed/$id/comments', auth: false);
-  static Future<dynamic> addComment(String id, Map<String, dynamic> data) => post('/feed/$id/comments', data);
+  static Future<dynamic> getComments(String id, {String type = 'feed'}) =>
+      get('/$type/$id/comments', auth: false);
+  static Future<dynamic> addComment(String id, Map<String, dynamic> data, {String type = 'feed'}) =>
+      post('/$type/$id/comments', data);
   static Future<dynamic> deleteComment(String postId, String commentId) => delete('/feed/$postId/comments/$commentId');
   static Future<dynamic> updateFeedPost(String id, String caption) => patch('/feed/$id', {'caption': caption});
   static Future<dynamic> deleteFeedPost(String id) => delete('/feed/$id');
