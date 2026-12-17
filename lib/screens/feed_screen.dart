@@ -190,8 +190,11 @@ class _PostCardState extends State<PostCard> {
             },
             child: AspectRatio(
               aspectRatio: 1,
-              child: post.imageUrls.isNotEmpty
-                  ? CachedNetworkImage(
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  if (post.imageUrls.isNotEmpty)
+                    CachedNetworkImage(
                       imageUrl: post.imageUrls.first,
                       fit: BoxFit.cover,
                       placeholder: (_, __) => Container(color: AppTheme.surfaceLight),
@@ -200,10 +203,12 @@ class _PostCardState extends State<PostCard> {
                         child: const Icon(Icons.image_not_supported, color: AppTheme.textSecondary),
                       ),
                     )
-                  : Container(
-                      color: AppTheme.surfaceLight,
-                      child: const Center(child: Icon(Icons.image, size: 48, color: AppTheme.textSecondary)),
-                    ),
+                  else
+                    Container(color: AppTheme.surfaceLight, child: const Center(child: Icon(Icons.image, size: 48, color: AppTheme.textSecondary))),
+                  if (isVideo)
+                    const Center(child: Icon(Icons.play_circle_fill, size: 64, color: Colors.white70)),
+                ],
+              ),
             ),
           ),
           Padding(
